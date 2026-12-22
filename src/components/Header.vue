@@ -79,6 +79,18 @@
         </div>
       </div>
     </nav>
+
+    <!-- en celular, las secciones van abajo -->
+    <nav class="nav-movil" aria-label="Secciones">
+      <router-link
+        v-for="s in secciones"
+        :key="s.ruta"
+        :to="s.ruta"
+        active-class="actual"
+      >
+        <i :class="s.icono" aria-hidden="true"></i>{{ s.nombre }}
+      </router-link>
+    </nav>
   </div>
 </template>
 
@@ -86,6 +98,13 @@
 <script setup>
 import { useRoute } from 'vue-router'
 const $route = useRoute()
+
+const secciones = [
+  { ruta: "/enviador-alterno", nombre: "Crear", icono: "fa-solid fa-plus" },
+  { ruta: "/bandeja", nombre: "Bandeja", icono: "fa-solid fa-inbox" },
+  { ruta: "/campanas", nombre: "Campañas", icono: "fa-solid fa-bullhorn" },
+  { ruta: "/archivos", nombre: "Archivos", icono: "fa-solid fa-folder-closed" },
+]
 </script>
 
 <style scoped>

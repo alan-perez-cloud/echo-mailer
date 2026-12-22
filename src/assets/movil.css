@@ -1,0 +1,584 @@
+/* Celular y tablet. Los colores salen de las variables de echo-style.css */
+
+.nav-movil,
+.campana-movil {
+  display: none;
+}
+
+/* tablet: que los filtros y botones pasen a otra línea en vez de salirse */
+@media (max-width: 1199px) {
+  #app .filtros {
+    flex-wrap: wrap;
+  }
+
+  #app .btn-campaña {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    min-width: 0;
+    padding-top: 64px;
+    padding-bottom: 84px;
+  }
+
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--medium-echo);
+  }
+
+  #app > .container-fluid,
+  #app .container,
+  #app .container-fluid {
+    padding-inline: 8px;
+    margin-top: 8px !important;
+  }
+
+  #app .navbar-brand {
+    padding: 0;
+  }
+
+  #app .navbar-toggler,
+  #app .navbar-collapse {
+    display: none !important;
+  }
+
+  /* 16px evita que el iPhone haga zoom al escribir */
+  #app input:not([type="checkbox"]):not([type="radio"]),
+  #app select,
+  #app textarea {
+    min-height: 46px;
+    font-size: 16px;
+  }
+
+  /* menú de abajo */
+  .nav-movil {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 1020;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: auto;
+    height: calc(64px + env(safe-area-inset-bottom));
+    padding: 0 0 env(safe-area-inset-bottom) !important;
+    background: var(--dark-echo) !important;
+    border-top: 1px solid var(--medium-echo);
+  }
+
+  .nav-movil a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: var(--light-echo);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .nav-movil a.actual {
+    background: var(--medium-echo);
+    color: white;
+    font-weight: 700;
+  }
+
+  .nav-movil i {
+    font-size: 18px;
+  }
+
+  /* ventanas */
+  #app .modal-dialog {
+    margin: 8px !important;
+    max-width: none;
+  }
+
+  #app .modal-footer,
+  #app .form-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 0;
+    padding: 12px;
+  }
+
+  #app .modal-footer > button,
+  #app .form-actions > button {
+    flex: 1 1 40%;
+    min-height: 46px;
+    margin: 0;
+  }
+
+  /* campañas: cada fila es una tarjeta */
+  #app .tabla-campanas {
+    display: block;
+    overflow: visible;
+    box-shadow: none;
+  }
+
+  #app .tabla-campanas thead {
+    display: none;
+  }
+
+  #app .tabla-campanas tbody {
+    display: grid;
+    gap: 12px;
+  }
+
+  #app .tabla-campanas tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--dark-echo);
+  }
+
+  #app .tabla-campanas td {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1rem;
+  }
+
+  #app .tabla-campanas td:first-child {
+    flex: 1 1 70%;
+  }
+
+  #app .tabla-campanas .colum-campana {
+    padding: 0;
+  }
+
+  #app .tabla-campanas h4 {
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+
+  #app .tabla-campanas h5 {
+    margin: 0;
+    color: var(--light-echo);
+    font-size: 0.95rem;
+  }
+
+  #app .tabla-campanas .leLien {
+    order: 1;
+  }
+
+  #app .tabla-campanas .leLien a {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+  }
+
+  #app .tabla-campanas .dato {
+    order: 2;
+    font-size: 0.9rem;
+  }
+
+  #app .tabla-campanas .activeColum {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  #app .tabla-campanas .estadisticas {
+    order: 4;
+    flex: 1 1 100%;
+  }
+
+  #app .tabla-campanas .status-indicator {
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    justify-content: space-between !important;
+    gap: 8px;
+    height: auto;
+    padding: 4px 0;
+  }
+
+  #app .tabla-campanas .status-text {
+    order: -1;
+    padding: 0;
+    border: 0;
+    background: none;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  #app .tabla-campanas .cerrada-label {
+    position: static;
+    transform: none;
+  }
+
+  #app .tabla-campanas .cerrada-label ~ .status-text,
+  #app .tabla-campanas .status-dot {
+    display: none;
+  }
+
+  #app .tabla-campanas .toggle-switch {
+    padding: 12px 0;
+  }
+
+  #app .tabla-campanas .btn-econf {
+    min-height: 46px;
+  }
+
+  #app .tabla-campanas .cuenta {
+    order: 5;
+    font-size: 0.95rem;
+    text-align: left;
+  }
+
+  #app .tabla-campanas .estadisticas button {
+    width: 100%;
+    min-height: 46px;
+    border: 1px solid var(--medium-echo);
+    border-radius: 10px;
+    font-size: 1rem;
+  }
+
+  #app .tabla-campanas .estadisticas button span {
+    display: inline;
+    margin-left: 8px;
+  }
+
+  /* lista de envío antes de lanzar */
+  #app .lista-contactos tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(55, 77, 95, 0.25);
+  }
+
+  #app .lista-contactos td {
+    grid-column: 1;
+    padding: 0 4px;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+
+  #app .lista-contactos td:first-child {
+    font-weight: 600;
+  }
+
+  #app .lista-contactos td:nth-child(4) {
+    display: none;
+  }
+
+  #app .lista-contactos td:last-child {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: center;
+    width: auto;
+  }
+
+  #app .lista-contactos .btn-close {
+    padding: 14px;
+  }
+
+  /* crear campaña */
+  #app .miContenedor {
+    min-width: 0;
+    padding: 16px 8px;
+    border-radius: 16px;
+  }
+
+  #app .miContenedor h1 {
+    font-size: 1.6rem;
+  }
+
+  #app .miContenedor form > .d-flex > .row {
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    margin: 0 0 12px;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  #app .btn-campaña {
+    width: auto;
+    margin: 0;
+    padding: 12px 8px;
+    font-size: 1rem;
+  }
+
+  #app .btn-campaña .descripcion {
+    display: none;
+  }
+
+  #app .datos-camp {
+    padding: 16px 12px;
+  }
+
+  #app .datos-camp .row {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  #app .datos-camp .row > * {
+    padding-inline: 0;
+  }
+
+  #app .datos-camp .subti {
+    margin-bottom: 4px;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  #app .acciones-crear {
+    display: grid;
+    gap: 8px;
+  }
+
+  #app .acciones-crear .btn {
+    min-height: 48px;
+    margin: 0;
+    border-radius: 12px;
+  }
+
+  #app .cont-tabla {
+    min-height: 0;
+  }
+
+  /* contactos: nombre arriba, datos debajo */
+  #app .mi-tabla th:not(:first-child) {
+    display: none;
+  }
+
+  #app .mi-tabla,
+  #app .mi-tabla thead,
+  #app .mi-tabla tbody,
+  #app .mi-tabla th {
+    display: block;
+  }
+
+  #app .mi-tabla tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 10px;
+    position: relative;
+    min-height: 60px;
+    padding: 8px 12px 8px 52px;
+    border-bottom: 1px solid var(--light-echo);
+    background: var(--beige-echo);
+  }
+
+  #app .mi-tabla tbody td {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.9rem;
+  }
+
+  #app .mi-tabla .nombre {
+    flex: 1 1 100%;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  #app .mi-tabla tbody td:first-child {
+    position: absolute;
+    inset: 0;
+    background: none;
+  }
+
+  #app .mi-tabla .form-check {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* toda la fila marca el contacto */
+  #app .mi-tabla .form-check-label {
+    position: absolute;
+    inset: 0;
+  }
+
+  #app .mi-tabla .mi-checkbox {
+    float: none;
+    position: absolute;
+    top: 50%;
+    left: 14px;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0;
+  }
+
+  #app .mi-tabla th {
+    position: relative;
+    height: 46px;
+    padding: 0;
+  }
+
+  #app .mi-tabla th .form-check-label::after {
+    content: "Seleccionar todos";
+    position: absolute;
+    left: 52px;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+
+  /* bandeja */
+  #app .campana-movil {
+    display: block;
+  }
+
+  #app .campana-movil label {
+    margin-bottom: 4px;
+    color: white;
+    font-weight: 600;
+  }
+
+  #app .columCards {
+    display: none !important;
+  }
+
+  #app .container-fluid > .row {
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  #app .container-bandeja {
+    max-height: none;
+    margin-top: 12px;
+  }
+
+  #app .div-filtros {
+    position: static;
+    margin-bottom: 8px;
+    padding: 8px;
+  }
+
+  #app .filtros {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  #app .filtros .btn {
+    flex: none;
+    min-height: 44px;
+    margin: 0;
+    padding: 8px 16px;
+  }
+
+  #app .filtros > .ms-auto {
+    order: -1;
+    flex: 0 0 150px;
+    margin: 0 !important;
+  }
+
+  #app .div-bandeja,
+  #app .div-bandeja .scroll-echo {
+    height: auto;
+    max-height: none;
+  }
+
+  #app .mensaje-bandeja {
+    -webkit-line-clamp: 3;
+  }
+
+  #app .debug-toggle {
+    top: 8px;
+    right: 12px;
+    z-index: 1031;
+  }
+
+  #app .menu-debug.show {
+    right: 12px;
+  }
+
+  #app .menu-debug .btn {
+    min-height: 44px;
+  }
+
+  #app .div-toggle {
+    flex: 1 1 100%;
+    gap: 8px;
+    padding: 4px;
+  }
+
+  #app .btn-link .btn {
+    min-height: 44px;
+  }
+
+  /* archivos */
+  #app .container-archivos {
+    max-width: none !important;
+  }
+
+  #app .div-selector {
+    padding: 14px 12px;
+  }
+
+  #app .select-files,
+  #app .info-box {
+    width: 100% !important;
+  }
+
+  #app .cont-button .btn-edark {
+    width: 100%;
+    min-height: 48px;
+    margin: 0;
+  }
+
+  #app .table-files,
+  #app .table-files tbody {
+    display: block;
+    min-height: 0 !important;
+  }
+
+  #app .table-files thead {
+    display: none;
+  }
+
+  #app .table-files tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 12px;
+  }
+
+  #app .table-files td {
+    width: auto !important;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+
+  #app .table-files td[colspan] {
+    grid-column: 1 / -1;
+    text-align: center;
+  }
+
+  #app .table-files td:last-child:not([colspan]) {
+    grid-column: 1 / -1;
+  }
+
+  #app .table-files td:last-child > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  #app .table-files .btn {
+    min-height: 44px;
+    color: var(--light-echo);
+    margin: 0;
+  }
+
+  #app .table-files td a {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    font-size: 1.5rem;
+  }
+}

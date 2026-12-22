@@ -1,94 +1,64 @@
 <?php
-header("Access-Control-Allow-Origin: *"); 
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json");
 
-include '../config/conexion.php';
+require_once '../config/conexion.php';
+
+$id = intval($_GET['campana_id'] ?? 0);
 $con = conectar();
 
-// Obtener el ID de la campaña desde GET
-$campana_id = isset($_GET['campana_id']) ? (int)$_GET['campana_id'] : null;
+function filas($con, $sql, $id) {
+    $stmt = $con->prepare($sql);
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+}
 
-if (!$campana_id) {
-    echo json_encode(['error' => true, 'message' => 'ID de campaña requerido']);
+$campana = filas($con, "SELECT c.id, c.artista, c.nombre_lanzamiento, c.tipo_de_lanzamiento, c.music_genre, c.fecha_creacion, ea.sender_name
+    FROM campañas c
+    LEFT JOIN email_accounts ea ON ea.id = c.id_email_account
+    WHERE c.id = ?", $id)[0] ?? null;
+
+if (!$campana) {
+    echo json_encode(['error' => true, 'message' => 'Campaña no encontrada'], JSON_UNESCAPED_UNICODE);
     exit;
 }
 
-// Consulta SQL para una campaña específica
-$sql = "
-SELECT 
-    c.id AS id_campaña,
-    c.artista,
-    c.nombre_lanzamiento,
-    c.tipo_de_lanzamiento,
+// Solo correos enviados, y cada medio cuenta una vez aunque responda varias
+$paises = filas($con, "SELECT COALESCE(NULLIF(m.country, ''), 'Sin país') AS pais,
+        COUNT(DISTINCT e.id_contacto) AS contactados,
+        COUNT(DISTINCT b.id_contacto) AS respondieron
+    FROM enviados e
+    JOIN media_contacts m ON m.id = e.id_contacto
+    LEFT JOIN bandejas_campaña b ON b.id_campaña = e.campaña_id AND b.id_contacto = e.id_contacto
+    WHERE e.campaña_id = ? AND e.estado = 1
+    GROUP BY pais
+    ORDER BY respondieron DESC, contactados DESC, pais", $id);
 
-    COUNT(DISTINCT e.id) AS total_enviados,
-    GROUP_CONCAT(DISTINCT e.fecha_envio ORDER BY e.fecha_envio ASC) AS fechas_envio,
-    COUNT(DISTINCT b.id) AS total_respuestas
+// Día de la primera respuesta de cada medio
+$dias = filas($con, "SELECT DATE(primera) AS dia, COUNT(*) AS cantidad
+    FROM (SELECT MIN(b.fecha) AS primera
+          FROM bandejas_campaña b
+          JOIN enviados e ON e.campaña_id = b.id_campaña AND e.id_contacto = b.id_contacto AND e.estado = 1
+          WHERE b.id_campaña = ?
+          GROUP BY b.id_contacto) r
+    GROUP BY dia
+    ORDER BY dia", $id);
 
-FROM campañas c
-LEFT JOIN enviados e 
-    ON e.campaña_id = c.id
-LEFT JOIN bandejas_campaña b 
-    ON b.id_campaña = c.id
+$contactados = array_sum(array_column($paises, 'contactados'));
+$respondieron = array_sum(array_column($paises, 'respondieron'));
 
-WHERE c.id = ?
-
-GROUP BY c.id, c.artista, c.nombre_lanzamiento, c.tipo_de_lanzamiento
-";
-
-$stmt = mysqli_prepare($con, $sql);
-mysqli_stmt_bind_param($stmt, "i", $campana_id);
-mysqli_stmt_execute($stmt);
-$result = mysqli_stmt_get_result($stmt);
-
-if ($row = mysqli_fetch_assoc($result)) {
-    // Convertir fechas_envio en array
-    $fechas = [];
-    if (!empty($row["fechas_envio"])) {
-        $fechas = explode(",", $row["fechas_envio"]);
-    }
-
-    // Consulta separada para obtener respuestas por fecha
-    $sql_respuestas = "
-    SELECT 
-        DATE(fecha) as fecha,
-        COUNT(*) as cantidad
-    FROM bandejas_campaña 
-    WHERE id_campaña = ? 
-    GROUP BY DATE(fecha)
-    ORDER BY fecha
-    ";
-
-    $stmt_resp = mysqli_prepare($con, $sql_respuestas);
-    mysqli_stmt_bind_param($stmt_resp, "i", $campana_id);
-    mysqli_stmt_execute($stmt_resp);
-    $result_resp = mysqli_stmt_get_result($stmt_resp);
-
-    $respuestas_por_fecha = [];
-    while ($row_resp = mysqli_fetch_assoc($result_resp)) {
-        $respuestas_por_fecha[$row_resp['fecha']] = (int)$row_resp['cantidad'];
-    }
-
-    $data = [
-        "id_campaña"        => $row["id_campaña"],
-        "artista"           => $row["artista"],
-        "nombre_lanzamiento"=> $row["nombre_lanzamiento"],
-        "tipo_de_lanzamiento"=> $row["tipo_de_lanzamiento"],
-        "total_enviados"    => (int)$row["total_enviados"],
-        "fechas_envio"      => $fechas,
-        "total_respuestas"  => (int)$row["total_respuestas"],
-        "respuestas_por_fecha" => $respuestas_por_fecha,
-
-        "porcentaje_respuesta" => $row["total_enviados"] > 0 ? 
-            round(($row["total_respuestas"] / $row["total_enviados"]) * 100, 2) : 0
-    ];
-
-    echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-} else {
-    echo json_encode(['error' => true, 'message' => 'Campaña no encontrada']);
-}
-
-mysqli_close($con);
-?>
+echo json_encode([
+    'id_campaña' => (int) $campana['id'],
+    'artista' => $campana['artista'],
+    'nombre_lanzamiento' => $campana['nombre_lanzamiento'],
+    'tipo_de_lanzamiento' => $campana['tipo_de_lanzamiento'],
+    'genero' => $campana['music_genre'],
+    'cuenta' => $campana['sender_name'],
+    'fecha_creacion' => $campana['fecha_creacion'],
+    'contactados' => $contactados,
+    'respondieron' => $respondieron,
+    'porcentaje' => $contactados ? (int) round($respondieron / $contactados * 100) : 0,
+    'paises' => $paises,
+    'dias' => $dias
+], JSON_UNESCAPED_UNICODE);

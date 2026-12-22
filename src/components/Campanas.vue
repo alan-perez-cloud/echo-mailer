@@ -2,7 +2,7 @@
   <!-- <h1> ESTAMOS EN CAMPAÑAS </h1> -->
 
   <div class="container mt-4">
-    <table class="table">
+    <table class="table tabla-campanas">
       <thead class="table-dark ma-table rounded overflow-hidden">
         <tr>
           <th>Campaña</th>
@@ -28,7 +28,7 @@
             </div>
           </td>
 
-          <td class="align-middle">{{ c.music_genre }}</td>
+          <td class="align-middle dato">{{ c.music_genre }}</td>
 
           <td class="align-middle leLien">
             <a :href="c.enlace" target="_blank" rel="noopener noreferrer">
@@ -36,9 +36,9 @@
             </a>
           </td>
 
-          <td class="align-middle">{{ c.fecha_creacion.split(" ")[0] }}</td>
+          <td class="align-middle dato">{{ c.fecha_creacion.split(" ")[0] }}</td>
 
-          <td class="align-middle">{{ c.sender_name }}</td>
+          <td class="align-middle dato">{{ c.sender_name }}</td>
 
           <td class="activeColum align-middle">
             <div
@@ -84,75 +84,24 @@
             </div>
           </td>
 
-          <td class="align-middle text-center">
-            <i
-              class="fa-solid fa-chart-simple"
-              role="button"
+          <td class="align-middle text-center estadisticas">
+            <button
+              type="button"
               data-bs-toggle="modal"
               data-bs-target="#modalEstadisticas"
+              :aria-label="`Estadísticas de ${c.nombre_lanzamiento}`"
               @click="cargarEstadisticasCampaña(c.id)"
-            ></i>
+            >
+              <i class="fa-solid fa-chart-simple"></i>
+              <span>Estadísticas</span>
+            </button>
           </td>
         </tr>
       </tbody>
     </table>
   </div>
 
-  <!-- modal resultados -->
-
-  <div
-    class="modal modal-premium-glass"
-    id="modalEstadisticas"
-    tabindex="-1"
-    aria-hidden="true"
-  >
-    <div class="modal-dialog modal-xl">
-      <div class="modal-content text-white modal-all">
-        <!-- <div class="modal-header">
-        <h5 class="modal-title">Estadísticas</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-      </div> -->
-
-        <div class="modal-body">
-          <!-- 🔷 Card con resumen -->
-          <div class="card text-white mb-4 shadow-sm card-campaign">
-            <div class="card-body">
-              <h2 class="card-title mb-1" v-if="datosEstadisticas">
-                {{ datosEstadisticas.tipo_de_lanzamiento }} -
-                {{ datosEstadisticas.nombre_lanzamiento }} -
-                {{ datosEstadisticas.artista }}
-              </h2>
-
-              <p v-if="datosEstadisticas" class="card-text small">
-                Enviados: {{ datosEstadisticas.total_enviados }} | Respuestas:
-                {{ datosEstadisticas.total_respuestas }} | %:
-                {{ datosEstadisticas.porcentaje_respuesta }}
-              </p>
-
-              <!-- <p class="card-text small">Aquí puedes mostrar KPIs rápidos como campañas activas, correos enviados, etc.</p> -->
-            </div>
-          </div>
-
-          <div class="glass-section">
-            <div class="row">
-              <div class="col-6">
-                <canvas id="graficoTorta"></canvas>
-              </div>
-              <div class="col-6">
-                <canvas id="barrasCanvas"></canvas>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn-edark" data-bs-dismiss="modal">
-            <i class="fas fa-check-circle"></i> Cerrar
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <EstadisticasCampana :datos="datosEstadisticas" />
 
   <!-- modal confirmar pausar -->
 
@@ -272,8 +221,9 @@
 </template>
 
 <script setup>
+import { API } from "@/api";
 import { ref, computed, onMounted, onUnmounted } from "vue";
-import { Chart } from "chart.js/auto";
+import EstadisticasCampana from "./EstadisticasCampana.vue";
 
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
 
@@ -350,7 +300,7 @@ async function cargarContactos(id) {
   contactos.value = [];
   try {
     const res = await fetch(
-      `http://localhost/prom_system/api/campanas/contactos_campana.php?id_campana=${id}`,
+      `${API}/campanas/contactos_campana.php?id_campana=${id}`,
     );
     const data = await res.json();
     contactos.value = data.contactos;
@@ -365,7 +315,7 @@ async function retirarContacto(contacto) {
   errorLanzar.value = "";
   try {
     const res = await fetch(
-      "http://localhost/prom_system/api/campanas/retirar_contacto.php",
+      `${API}/campanas/retirar_contacto.php`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -412,7 +362,7 @@ async function enviarLanzamiento(datos) {
   errorLanzar.value = "";
   try {
     const res = await fetch(
-      "http://localhost/prom_system/api/campanas/lanzar_campana.php",
+      `${API}/campanas/lanzar_campana.php`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -450,17 +400,15 @@ function confirmarCambioEstado() {
 
 function cargarEstadisticasCampaña(campaniaId) {
   cargandoEstadisticas.value = true;
+  datosEstadisticas.value = null;
 
   fetch(
-    `http://localhost/prom_system/api/campanas/chart.php?campana_id=${campaniaId}`,
+    `${API}/campanas/chart.php?campana_id=${campaniaId}`,
   )
     .then((response) => response.json())
     .then((data) => {
       datosEstadisticas.value = data;
       cargandoEstadisticas.value = false;
-
-      // 🚀 Renderizar gráficos solo después de tener los datos
-      renderGraficos();
     })
     .catch((err) => {
       console.error("Error cargando estadísticas:", err);
@@ -627,247 +575,8 @@ const campanasTest = [
   },
 ];
 
-// simulacion de recibidos
-
-const estadisticasSimuladas = {
-  enviados: 110,
-  respuestas: [
-    // Día 1 (15)
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-    "2025-07-01",
-
-    // Día 2 (14)
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-    "2025-07-02",
-
-    // Día 3 (10)
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-    "2025-07-03",
-
-    // Día 4 (8)
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-    "2025-07-04",
-
-    // Día 5 (6)
-    "2025-07-05",
-    "2025-07-05",
-    "2025-07-05",
-    "2025-07-05",
-    "2025-07-05",
-    "2025-07-05",
-
-    // Días 6–10 (20)
-    "2025-07-06",
-    "2025-07-06",
-    "2025-07-06",
-    "2025-07-07",
-    "2025-07-07",
-    "2025-07-07",
-    "2025-07-08",
-    "2025-07-08",
-    "2025-07-08",
-    "2025-07-08",
-    "2025-07-09",
-    "2025-07-09",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-    "2025-07-10",
-
-    // Días 11–30 (19)
-    "2025-07-11",
-    "2025-07-12",
-    "2025-07-12",
-    "2025-07-13",
-    "2025-07-13",
-    "2025-07-14",
-    "2025-07-15",
-    "2025-07-16",
-    "2025-07-17",
-    "2025-07-18",
-    "2025-07-19",
-    "2025-07-20",
-    "2025-07-21",
-    "2025-07-22",
-    "2025-07-23",
-    "2025-07-24",
-    "2025-07-25",
-    "2025-07-26",
-    "2025-07-27",
-  ],
-  get respondidos() {
-    return this.respuestas.length;
-  },
-  get porcentaje() {
-    return Math.round((this.respondidos / this.enviados) * 100);
-  },
-};
-
-const respuestasPorDia = estadisticasSimuladas.respuestas.reduce(
-  (acc, fecha) => {
-    acc[fecha] = (acc[fecha] || 0) + 1;
-    return acc;
-  },
-  {},
-);
-
-// Variables globales para los gráficos
-let graficoDonaInstance = null;
-let graficoBarrasInstance = null;
-
-function renderGraficos() {
-  // Destruir gráficos existentes si existen
-  if (graficoDonaInstance) {
-    graficoDonaInstance.destroy();
-  }
-  if (graficoBarrasInstance) {
-    graficoBarrasInstance.destroy();
-  }
-
-  const canvasTorta = document.getElementById("graficoTorta");
-  const ctxTorta = canvasTorta.getContext("2d");
-
-  const styles = getComputedStyle(document.documentElement);
-  const darkEcho = styles.getPropertyValue("--dark-echo").trim();
-  const mediumEcho = styles.getPropertyValue("--medium-echo").trim();
-  const lightEcho = styles.getPropertyValue("--light-echo").trim();
-
-  // Gráfico de dona
-  graficoDonaInstance = new Chart(ctxTorta, {
-    type: "doughnut",
-    data: {
-      labels: ["Enviados", "Respondidos"],
-      datasets: [
-        {
-          data: [
-            datosEstadisticas.value.total_enviados,
-            datosEstadisticas.value.total_respuestas,
-          ],
-          backgroundColor: [darkEcho, lightEcho],
-          borderWidth: 0,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: {
-        animateRotate: true,
-        animateScale: true,
-        duration: 1200,
-        easing: "easeOutQuart",
-      },
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: {
-            usePointStyle: true,
-            padding: 20,
-            color: lightEcho,
-          },
-        },
-      },
-    },
-  });
-
-  // Gráfico de barras
-  const canvasBarras = document.getElementById("barrasCanvas");
-  const ctxBarras = canvasBarras.getContext("2d");
-
-  const fechas = Object.keys(datosEstadisticas.value.respuestas_por_fecha);
-  const cantidades = Object.values(
-    datosEstadisticas.value.respuestas_por_fecha,
-  );
-
-  graficoBarrasInstance = new Chart(ctxBarras, {
-    type: "bar",
-    data: {
-      labels: fechas,
-      datasets: [
-        {
-          label: "Respuestas por fecha",
-          data: cantidades,
-          backgroundColor: mediumEcho,
-          borderColor: lightEcho,
-          borderWidth: 1,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          labels: { color: lightEcho },
-        },
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { color: lightEcho },
-        },
-        x: {
-          ticks: { color: lightEcho },
-        },
-      },
-    },
-  });
-}
-
-// console.log({
-//   enviados: estadisticasSimuladas.enviados,
-//   respondidos: estadisticasSimuladas.respondidos,
-//   porcentaje: estadisticasSimuladas.porcentaje,
-//   respuestasPorDia
-// });
-
-// fin de simulacion
-
 function cargarCampanas() {
-  fetch("http://localhost/prom_system/api/config/conex-campanas.php")
+  fetch(`${API}/config/conex-campanas.php`)
     .then((response) => {
       if (!response.ok) {
         throw new Error("Error al traer campañas: " + response.status);
@@ -888,7 +597,7 @@ onMounted(cargarCampanas);
 function actualizarActiva(campana) {
   // si esta activa (1 o 3) y quiere pausar -> estado 0
   if (campana.activa != 0) {
-    fetch("http://localhost/prom_system/api/campanas/actualizar_estado.php", {
+    fetch(`${API}/campanas/actualizar_estado.php`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id: campana.id, activa: 0 }),
@@ -909,7 +618,7 @@ function actualizarActiva(campana) {
   // si está pausada (0) y quiere reactivar -> verificar estado
   else {
     fetch(
-      `http://localhost/prom_system/api/campanas/verificar_estado_campana.php?campana_id=${campana.id}`,
+      `${API}/campanas/verificar_estado_campana.php?campana_id=${campana.id}`,
     )
       .then((res) => res.json())
       .then((data) => {
@@ -922,7 +631,7 @@ function actualizarActiva(campana) {
 
         //  actualizamos con el estado correcto
         return fetch(
-          "http://localhost/prom_system/api/campanas/actualizar_estado.php",
+          `${API}/campanas/actualizar_estado.php`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -945,12 +654,6 @@ function actualizarActiva(campana) {
   }
 }
 
-// onMounted(() => {
-//   const modal = document.getElementById('modalEstadisticas');
-//   modal.addEventListener('shown.bs.modal', () => {
-//     renderGraficos();
-//   });
-// });
 </script>
 
 <style scoped>
@@ -1085,6 +788,16 @@ a {
   padding-inline: 1px;
 }
 
+.estadisticas button {
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+.estadisticas button span {
+  display: none;
+}
+
 .slideActive {
   width: 60px;
 }
@@ -1119,81 +832,6 @@ a {
   color: black;
 }
 
-/* glass */
-
-.modal-premium-glass {
-  backdrop-filter: blur(3px) saturate(120%) !important;
-  background-color: rgba(8, 47, 56, 0.3) !important;
-}
-
-.modal-premium-glass .modal-content {
-  background: rgba(55, 77, 95, 0.1) !important;
-  backdrop-filter: blur(25px) brightness(1.1);
-  border: 1px solid rgba(242, 252, 250, 0.2);
-  border-radius: 25px;
-  box-shadow:
-    0 30px 60px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-
-.modal-premium-glass .card-campaign {
-  background: rgba(242, 252, 250, 0.05);
-  border: 1px solid rgba(203, 213, 223, 0.3);
-  border-radius: 20px;
-  backdrop-filter: blur(10px);
-  box-shadow: inset 0 2px 10px rgba(255, 255, 255, 0.1);
-  text-align: center;
-}
-
-.modal-premium-glass .glass-section {
-  background: rgba(111, 139, 162, 0.1);
-  border-radius: 15px;
-  padding: 20px;
-  margin: 15px 0;
-  backdrop-filter: blur(5px);
-  border: 1px solid rgba(203, 213, 223, 0.2);
-}
-
-#estadisticasCanvas {
-  width: 100% !important;
-  min-height: 400px !important;
-  border: 1px solid rgba(211, 18, 18, 0.932);
-}
-
-.modal-all {
-  padding: 20px;
-  padding: 30px;
-}
-
-/* no scroll */
-
-.modal-premium-glass {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-.modal-premium-glass::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-}
-
-.modal-premium-glass .modal-dialog {
-  margin: 1.75rem auto !important;
-  transform: none !important;
-}
-
-.modal-premium-glass .modal-content {
-  overflow: auto !important;
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-.modal-premium-glass .modal-content::-webkit-scrollbar {
-  display: none !important;
-  width: 0 !important;
-}
-
-/* fin no scroll */
 
 .modal {
   padding-right: 0 !important;
@@ -1256,57 +894,6 @@ h2.card-title {
   margin-bottom: 0.5rem;
 }
 
-.div-donna {
-  margin-bottom: 2rem;
-  height: 260px; /* más grande para que la dona luzca */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.div-donna,
-#graficoTorta {
-  animation: none !important;
-  transition: none !important;
-  transform: none !important;
-  opacity: 1 !important;
-}
-
-/* Nuevos contenedores para gráficos lado a lado */
-.chart-container-dona,
-.chart-container-barras {
-  height: 350px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 15px;
-}
-
-#graficoTorta {
-  width: 100% !important;
-  height: 100% !important;
-  max-height: 320px;
-}
-
-#barrasCanvas {
-  width: 100% !important;
-  height: 100% !important;
-  max-height: 320px;
-}
-
-/* Responsive para tablets y móviles */
-@media (max-width: 991px) {
-  .chart-container-dona,
-  .chart-container-barras {
-    height: 280px;
-    margin-bottom: 20px;
-  }
-
-  .modal-dialog {
-    margin: 15px !important;
-  }
-}
-
 .btn-edark {
   background: var(--dark-echo);
   color: var(--light-echo);
@@ -1320,25 +907,5 @@ h2.card-title {
   background: var(--medium-echo);
   color: white;
   transform: translateY(-1px);
-}
-
-/* Responsive */
-@media (max-width: 768px) {
-  .modal-dialog {
-    margin: 10px !important;
-  }
-
-  .chart-container-dona,
-  .chart-container-barras {
-    height: 250px;
-  }
-}
-
-@media (max-width: 576px) {
-  .chart-container-dona,
-  .chart-container-barras {
-    height: 220px;
-    padding: 10px;
-  }
 }
 </style>

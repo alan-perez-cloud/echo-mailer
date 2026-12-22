@@ -28,6 +28,26 @@
     <div class="row">
       <!-- menu lateral -->
       <div class="col-md-3">
+        <!-- en celular, la campaña se elige en una lista -->
+        <div class="campana-movil">
+          <label for="campanaMovil">Campaña</label>
+          <select
+            id="campanaMovil"
+            class="form-select"
+            :value="campaniaActiva"
+            @change="abrirBandeja($event.target.value)"
+          >
+            <option :value="null" disabled>Elige una campaña</option>
+            <option
+              v-for="c in campañasEnviadas.filter((x) => x.activa !== '2')"
+              :key="c.id"
+              :value="c.id"
+            >
+              {{ c.nombre_lanzamiento }}, {{ c.artista }}
+            </option>
+          </select>
+        </div>
+
         <div class="d-flex flex-column gap-2 columCards">
           <template v-for="c in campañasEnviadas" :key="c.id">
             <div
@@ -55,7 +75,7 @@
       <div class="col-md-9 container-bandeja">
         <!-- filtros fijos -->
         <div class="div-filtros">
-          <div class="d-flex gap-1 align-items-center">
+          <div class="d-flex gap-1 filtros align-items-center">
             <button
               class="btn btn-echo"
               :class="{ 'btn-bande': filtroActivo === 'todos' }"
@@ -96,7 +116,6 @@
                 type="text"
                 class="form-control form-control-sm searcher-echo"
                 placeholder="Buscar..."
-                style="width: 250px"
               />
             </div>
           </div>
@@ -131,8 +150,9 @@
                     <p class="mb-1 fw-bold custom-dark">{{ mensaje.asunto }}</p>
                     <p
                       class="mb-0 text-muted custom-muted mensaje-bandeja"
-                      v-html="mensaje.mensaje"
-                    ></p>
+                    >
+                      {{ mensaje.mensaje }}
+                    </p>
                     <div
                       class="d-flex justify-content-between align-items-center mt-2"
                     >
@@ -232,8 +252,8 @@
                 <strong>Mensaje:</strong>
                 <div
                   class="mt-2 p-3 bg-light rounded"
-                  v-html="mensajeSeleccionado.mensaje"
-                ></div>
+                  style="white-space: pre-line"
+                >{{ mensajeSeleccionado.mensaje }}</div>
               </div>
             </div>
             <div v-else>
@@ -565,6 +585,7 @@
 </template>
 
 <script setup>
+import { API } from "@/api";
 import { ref, onMounted, watch, nextTick, computed } from "vue";
 import LoadingEmails from "./LoadingEmails.vue";
 
@@ -804,21 +825,21 @@ const archivos = ref([]);
 onMounted(() => {
   console.log("2do componente montado");
 
-  fetch("http://localhost/prom_system/api/config/conex-campanas.php")
+  fetch(`${API}/config/conex-campanas.php`)
     .then((res) => res.json())
     .then((json) => {
       campañasEnviadas.value = json;
       console.log("campEnviadas cargadas:", json);
     });
 
-  fetch("http://localhost/prom_system/api/bandeja/respuestas_plantillas.php")
+  fetch(`${API}/bandeja/respuestas_plantillas.php`)
     .then((res) => res.json())
     .then((json) => {
       respuestas_plantillas.value = json;
       console.log("respuestas plantillas cargadas:", json);
     });
 
-  fetch("http://localhost/prom_system/api/archivos/conex-archivos.php")
+  fetch(`${API}/archivos/conex-archivos.php`)
     .then((res) => res.json())
     .then((json) => {
       archivos.value = json;
@@ -847,7 +868,7 @@ function ejecutarReset() {
   );
   modal.hide();
 
-  fetch("http://localhost/prom_system/api/bandeja/reset_analisis.php", {
+  fetch(`${API}/bandeja/reset_analisis.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id_campaña: idCampaña }),
@@ -890,7 +911,7 @@ function ejecutarAnalisisIA() {
   mostrarOverlay("Procesando análisis IA...");
 
   fetch(
-    `http://localhost/prom_system/api/bandeja/ia_update.php?id_campana=${idCampaña}`,
+    `${API}/bandeja/ia_update.php?id_campana=${idCampaña}`,
   )
     .then((res) => {
       if (!res.ok) {
@@ -945,7 +966,7 @@ function ejecutarRespuestas() {
   mostrarOverlay("Respondiendo emails...");
 
   fetch(
-    `http://localhost/prom_system/api/bandeja/responder_campana.php?id_campana=${idCampaña}`,
+    `${API}/bandeja/responder_campana.php?id_campana=${idCampaña}`,
   )
     .then((res) => {
       if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
@@ -983,7 +1004,7 @@ const abrirBandeja = (id) => {
 
   mensajesRecibidos.value = [];
 
-  fetch("http://localhost/prom_system/api/bandeja/tabla_bandeja.php", {
+  fetch(`${API}/bandeja/tabla_bandeja.php`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -1036,7 +1057,7 @@ const enviarRespuesta = () => {
         ficha: 0,
       };
 
-  fetch("http://localhost/prom_system/api/bandeja/update_bandeja.php", {
+  fetch(`${API}/bandeja/update_bandeja.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -1063,7 +1084,7 @@ const enviarRespuesta = () => {
 
 // const marcarRevision = () => {
 //   programando.value = false;
-//   fetch("http://localhost/prom_system/api/bandeja/update_bandeja.php", {
+//   fetch(`${API}/bandeja/update_bandeja.php`, {
 //     method: "POST",
 //     headers: { "Content-Type": "application/json" },
 //     body: JSON.stringify({

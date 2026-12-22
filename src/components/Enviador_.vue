@@ -218,7 +218,7 @@
         </div>
       </div>
 
-      <div class="btn-group" role="group" aria-label="...">
+      <div class="btn-group acciones-crear" role="group" aria-label="Acciones">
         <button
           @click="mostrarPrevisualizacion"
           class="btn btn-echo second"
@@ -309,11 +309,11 @@
               </td>
               <!-- <td>{{ item.test_email }}</td> -->
 
-              <td>{{ item.name }}</td>
-              <td>{{ item.country }}</td>
-              <td>{{ item.media_type }}</td>
-              <td>{{ item.music_genre }}</td>
-              <td>{{ item.secondary_language }}</td>
+              <td class="nombre">{{ item.name }}</td>
+              <td class="dato">{{ item.country }}</td>
+              <td class="dato">{{ item.media_type }}</td>
+              <td class="dato">{{ item.music_genre }}</td>
+              <td class="dato">{{ item.secondary_language }}</td>
               <td v-if="showSelect">
                 <div v-if="fueEnviado(item)" style="text-align: center">
                   <div
@@ -581,6 +581,7 @@
 </template>
 
 <script setup>
+import { API } from "@/api";
 import { ref, computed, onMounted, watch } from "vue";
 import "@/assets/toggle-style.css";
 
@@ -669,7 +670,7 @@ const formularioCompleto = computed(() => {
 });
 
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/enviador/get_email_accounts.php")
+  fetch(`${API}/enviador/get_email_accounts.php`)
     .then((response) => {
       if (!response.ok) {
         throw new Error("Error al traer users: " + response.status);
@@ -926,7 +927,7 @@ function limpiarYCargar(nuevoValor) {
     console.log("Cambiando a usar campaña existente, recargando datos...");
 
     // volver a cargar campañas
-    fetch("http://localhost/prom_system/api/config/conex-campanas.php")
+    fetch(`${API}/config/conex-campanas.php`)
       .then((response) => response.json())
       .then((json) => {
         console.log("campEnviadas recargadas:", json);
@@ -939,7 +940,7 @@ function limpiarYCargar(nuevoValor) {
       .catch((err) => console.error("Error al recargar campañas:", err));
 
     // volver a cargar emails enviados
-    fetch("http://localhost/prom_system/api/enviador/emails-ya-enviados.php")
+    fetch(`${API}/enviador/emails-ya-enviados.php`)
       .then((response) => response.json())
       .then((json) => {
         emailsYaEnviados.value = json;
@@ -1030,7 +1031,7 @@ watch(deshabilitarChecks, (nuevoValor, valorAnterior) => {
 
 // obtener campañas para imprimir el select
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/config/conex-campanas.php")
+  fetch(`${API}/config/conex-campanas.php`)
     .then((response) => {
       if (!response.ok) {
         throw new Error("Error en la respuesta: " + response.status);
@@ -1048,7 +1049,7 @@ onMounted(() => {
 });
 
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/enviador/media-contacts.php")
+  fetch(`${API}/enviador/media-contacts.php`)
     .then((response) => response.json())
     .then((json) => {
       console.log(json);
@@ -1057,7 +1058,7 @@ onMounted(() => {
 });
 
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/enviador/emails-ya-enviados.php")
+  fetch(`${API}/enviador/emails-ya-enviados.php`)
     .then((response) => response.json())
     .then((json) => {
       emailsYaEnviados.value = json;
@@ -1186,7 +1187,7 @@ function mostrarToastError(mensaje) {
 
 //     // obtener la firma
 // async function obtenerFirma() {
-//     const response = await fetch(`http://localhost/prom_system/api/credenciales.php?id=${signature.value}`);
+//     const response = await fetch(`${API}/credenciales.php?id=${signature.value}`);
 //     const firma = await response.json();
 
 //     console.log('Firma obtenida:', firma);
@@ -1237,7 +1238,7 @@ async function enviarCorreos() {
       };
 
       await fetch(
-        "http://localhost/prom_system/api/enviador/insert-campanas.php",
+        `${API}/enviador/insert-campanas.php`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1251,7 +1252,7 @@ async function enviarCorreos() {
       };
 
       await fetch(
-        "http://localhost/prom_system/api/enviador/insert-enviados.php",
+        `${API}/enviador/insert-enviados.php`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },

@@ -355,6 +355,7 @@
 </template>
 
 <script setup>
+import { API } from "@/api";
 import { onMounted, ref, watch, computed } from "vue";
 
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
@@ -406,7 +407,7 @@ function guardarEdicion() {
     url: urlEditar.value,
   };
 
-  fetch("http://localhost/prom_system/api/archivos/update-archivo.php", {
+  fetch(`${API}/archivos/update-archivo.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(actualizado),
@@ -451,7 +452,7 @@ function confirmarEliminacion() {
 }
 
 function eliminarArchivo(id) {
-  fetch("http://localhost/prom_system/api/archivos/delete-archivo.php", {
+  fetch(`${API}/archivos/delete-archivo.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ id }),
@@ -475,7 +476,7 @@ function eliminarArchivo(id) {
 }
 
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/config/conex-campanas.php")
+  fetch(`${API}/config/conex-campanas.php`)
     .then((response) => {
       if (!response.ok) {
         throw new Error("Error al traer campañas: " + response.status);
@@ -518,7 +519,7 @@ function construirObjeto() {
 
 /* ACTUALIZAR TABLA */
 function obtenerArchivos() {
-  fetch("http://localhost/prom_system/api/archivos/conex-archivos.php")
+  fetch(`${API}/archivos/conex-archivos.php`)
     .then((r) => r.json())
     .then((json) => (losArchivos.value = json));
 }
@@ -527,7 +528,7 @@ function guardarArchivo() {
   const archivo = construirObjeto();
   if (!archivo) return;
 
-  fetch("http://localhost/prom_system/api/archivos/enviar-archivos.php", {
+  fetch(`${API}/archivos/enviar-archivos.php`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -585,7 +586,7 @@ const objetoEditarCompleto = computed(() => {
 // TABLA DE ARCHIVOS
 
 onMounted(() => {
-  fetch("http://localhost/prom_system/api/archivos/conex-archivos.php")
+  fetch(`${API}/archivos/conex-archivos.php`)
     .then((response) => {
       if (!response.ok) {
         throw new Error("Error al traer campañas: " + response.status);
