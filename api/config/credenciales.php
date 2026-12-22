@@ -27,7 +27,9 @@ if(!isset($_GET['id']) || empty($_GET['id'])) {
 
 $id = intval($_GET['id']);
 
-$sql = "SELECT * FROM email_accounts WHERE id = $id";
+// nunca devolver la columna password
+$sql = "SELECT id, sender_name, email, smtp_host, smtp_port, imap_host, imap_port, encryption
+        FROM email_accounts WHERE id = $id";
 
 $resultado = mysqli_query($con, $sql);
 
