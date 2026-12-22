@@ -52,7 +52,7 @@
                 class="btn-econf"
                 @click="abrirModalLanzar(c)"
               >
-                Lanzar
+                Revisar y lanzar
               </button>
 
               <label
@@ -70,6 +70,17 @@
 
               <div class="status-dot active"></div>
               <span class="status-text">{{ textoEstado(c) }}</span>
+
+              <div v-if="c.activa == 4 && c.programada_para" class="cuenta">
+                <div>{{ fechaLarga(c.programada_para) }}</div>
+                <div class="progress">
+                  <div
+                    class="progress-bar"
+                    :style="{ width: avance(c) + '%' }"
+                  ></div>
+                </div>
+                <div>{{ tiempoRestante(c.programada_para) }}</div>
+              </div>
             </div>
           </td>
 
@@ -178,7 +189,9 @@
   <!-- modal lanzar o programar -->
 
   <div class="modal fade" id="modalLanzar" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+    <div
+      class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg"
+    >
       <div class="modal-content text-dark" v-if="campanaALanzar">
         <div class="modal-header">
           <h5 class="modal-title">
@@ -191,6 +204,32 @@
           ></button>
         </div>
         <div class="modal-body mod-delete">
+          <p v-if="esModoPrueba">
+            Modo de prueba: se enviará a los correos de prueba, no a los medios.
+          </p>
+          <p>Se enviará a {{ contactos.length }} contactos:</p>
+          <div class="lista-contactos">
+            <table class="table table-sm mb-0">
+              <tbody>
+                <tr v-for="contacto in contactos" :key="contacto.id">
+                  <td>{{ contacto.name }}</td>
+                  <td>{{ contacto.email || "sin correo" }}</td>
+                  <td>{{ contacto.country }}</td>
+                  <td>{{ contacto.media_type }}</td>
+                  <td>{{ contacto.secondary_language }}</td>
+                  <td class="text-end">
+                    <button
+                      type="button"
+                      class="btn-close"
+                      :aria-label="`Retirar ${contacto.name}`"
+                      title="Retirar de la lista"
+                      @click="retirarContacto(contacto)"
+                    ></button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
           <p v-if="campanaQueSeCierra">
             Al lanzarla se cerrará "{{ campanaQueSeCierra.nombre_lanzamiento }}"
             de {{ campanaQueSeCierra.artista }}, que usa la misma cuenta.
@@ -219,7 +258,11 @@
           >
             Programar
           </button>
-          <button class="btn-econf" @click="enviarLanzamiento({})">
+          <button
+            class="btn-econf"
+            :disabled="!contactos.length"
+            @click="enviarLanzamiento({})"
+          >
             Lanzar ahora
           </button>
         </div>
@@ -229,7 +272,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, onUnmounted } from "vue";
 import { Chart } from "chart.js/auto";
 
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
@@ -244,13 +287,101 @@ const cargandoEstadisticas = ref(false);
 const idPendientePausar = ref(null);
 
 function textoEstado(c) {
-  if (c.activa == 4) {
-    return c.programada_para
-      ? `Programada ${c.programada_para.slice(0, 16)}`
-      : "En espera";
-  }
+  if (c.activa == 4) return c.programada_para ? "Programada" : "En espera";
   if (c.activa == 0) return "Pausada";
   return c.activa == 3 ? "En proceso" : "Activa";
+}
+
+// reloj para la cuenta regresiva
+const ahora = ref(Date.now());
+const aFecha = (texto) => new Date(texto.replace(" ", "T"));
+
+const reloj = setInterval(() => {
+  ahora.value = Date.now();
+  // ya llegó la hora: recargar hasta que el cron la lance
+  const vencida = campanas.value.some(
+    (c) =>
+      c.activa == 4 &&
+      c.programada_para &&
+      aFecha(c.programada_para) <= ahora.value,
+  );
+  if (vencida) cargarCampanas();
+}, 15000);
+onUnmounted(() => clearInterval(reloj));
+
+function fechaLarga(texto) {
+  return aFecha(texto).toLocaleString("es", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+function tiempoRestante(texto) {
+  const minutos = Math.ceil((aFecha(texto) - ahora.value) / 60000);
+  if (minutos <= 0) return "Lanzando...";
+
+  const partes = [
+    [Math.floor(minutos / 1440), "día"],
+    [Math.floor((minutos % 1440) / 60), "hora"],
+    [minutos % 60, "minuto"],
+  ]
+    .filter(([n]) => n > 0)
+    .slice(0, 2);
+  const verbo = partes[0][0] === 1 ? "Falta" : "Faltan";
+  return `${verbo} ${partes
+    .map(([n, unidad]) => `${n} ${unidad}${n === 1 ? "" : "s"}`)
+    .join(" y ")}`;
+}
+
+// de la creación de la campaña a la hora de lanzamiento
+function avance(c) {
+  const inicio = aFecha(c.fecha_creacion);
+  const total = aFecha(c.programada_para) - inicio;
+  return Math.min(100, Math.max(0, ((ahora.value - inicio) / total) * 100));
+}
+
+const contactos = ref([]);
+const esModoPrueba = ref(false);
+
+async function cargarContactos(id) {
+  contactos.value = [];
+  try {
+    const res = await fetch(
+      `http://localhost/prom_system/api/campanas/contactos_campana.php?id_campana=${id}`,
+    );
+    const data = await res.json();
+    contactos.value = data.contactos;
+    esModoPrueba.value = data.modo_prueba;
+  } catch (err) {
+    console.error("Error:", err);
+    errorLanzar.value = "No se pudo cargar la lista de contactos";
+  }
+}
+
+async function retirarContacto(contacto) {
+  errorLanzar.value = "";
+  try {
+    const res = await fetch(
+      "http://localhost/prom_system/api/campanas/retirar_contacto.php",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: contacto.id }),
+      },
+    );
+    const data = await res.json();
+    if (data.success) {
+      contactos.value = contactos.value.filter((c) => c.id !== contacto.id);
+    } else {
+      errorLanzar.value = data.error;
+    }
+  } catch (err) {
+    console.error("Error:", err);
+    errorLanzar.value = "Error de conexión";
+  }
 }
 
 const campanaALanzar = ref(null);
@@ -271,6 +402,7 @@ function abrirModalLanzar(campana) {
   fechaLanzamiento.value =
     campana.programada_para?.slice(0, 16).replace(" ", "T") || "";
   errorLanzar.value = "";
+  cargarContactos(campana.id);
   bootstrap.Modal.getOrCreateInstance(
     document.getElementById("modalLanzar"),
   ).show();
@@ -822,6 +954,45 @@ function actualizarActiva(campana) {
 </script>
 
 <style scoped>
+.status-indicator:has(.cuenta) {
+  height: auto;
+  max-height: none;
+  padding: 0.5rem 0;
+}
+
+.cuenta {
+  width: 100%;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.cuenta .progress {
+  height: 6px;
+  margin: 4px 0;
+}
+
+.cuenta .progress-bar {
+  background-color: var(--confirm-echo);
+}
+
+.lista-contactos {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-bottom: 1rem;
+}
+
+.lista-contactos .table {
+  box-shadow: none;
+}
+
+.lista-contactos tr,
+.lista-contactos tr:last-child,
+.lista-contactos td {
+  background: transparent !important;
+  color: inherit;
+  font-size: 0.9rem;
+}
+
 /* :root {
   --dark-echo: #374d5f;
   --medium-echo: #6f8ba2;

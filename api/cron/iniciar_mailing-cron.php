@@ -15,12 +15,18 @@ header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
 header('Content-Type: application/json');
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
 
 $connec = conectar();
+
+// si la pasada anterior sigue enviando, no empezar otra
+if (!$connec->query("SELECT GET_LOCK('echo_envio', 0)")->fetch_row()[0]) {
+    echo json_encode(['mensaje' => 'Ya hay un envío en curso']);
+    exit;
+}
 
 lanzarProgramadas($connec);
 
@@ -92,29 +98,27 @@ if (empty($contactos)) {
 // ============================================
 // traducciones para los idiomas
 // ============================================
-$tradLanzamiento = [
-    'Album' => ['French'=>'album','English'=>'album','Russian'=>'альбом','Ukrainian'=>'альбом','Korean'=>'앨범','Japanese'=>'アルバム','Spanish'=>'álbum'],
-    'EP' => ['French'=>'EP','English'=>'EP','Russian'=>'EP','Ukrainian'=>'EP','Korean'=>'EP','Japanese'=>'EP','Spanish'=>'EP'],
-    'Single' => ['French'=>'single','English'=>'single','Russian'=>'сингл','Ukrainian'=>'сингл','Korean'=>'싱글','Japanese'=>'シングル','Spanish'=>'sencillo']
+$asuntos = [
+    'Album' => ['French'=>"Nouveau lancement d'album",'English'=>'New album release','Russian'=>'Новый релиз альбома','Ukrainian'=>'Новий реліз альбому','Korean'=>'앨범의 새 출시','Japanese'=>'アルバムの新リリース','Spanish'=>'Nuevo lanzamiento de álbum'],
+    'Ep' => ['French'=>"Nouveau lancement d'EP",'English'=>'New EP release','Russian'=>'Новый релиз EP','Ukrainian'=>'Новий реліз EP','Korean'=>'EP의 새 출시','Japanese'=>'EPの新リリース','Spanish'=>'Nuevo lanzamiento de EP'],
+    'Single' => ['French'=>'Nouveau lancement de single','English'=>'New single release','Russian'=>'Новый релиз сингла','Ukrainian'=>'Новий реліз синглу','Korean'=>'싱글의 새 출시','Japanese'=>'シングルの新リリース','Spanish'=>'Nuevo lanzamiento de sencillo']
 ];
+// el medio va con su posesivo o partícula, porque cambian según la palabra
+$programa = ['French'=>'votre programme','English'=>'your program','Russian'=>'вашей программе','Ukrainian'=>'вашу програму і вона','Korean'=>'프로그램을','Japanese'=>'番組を','Spanish'=>'su programa'];
 $traduccionesMedia = [
-    'Radio'=>['French'=>'programme','English'=>'program','Russian'=>'программа','Ukrainian'=>'програма','Korean'=>'프로그램','Japanese'=>'番組','Spanish'=>'programa'],
-    'TV'=>['French'=>'programme','English'=>'program','Russian'=>'программа','Ukrainian'=>'програма','Korean'=>'프로그램','Japanese'=>'番組','Spanish'=>'programa'],
-    'Magazine'=>['French'=>'magazine','English'=>'magazine','Russian'=>'журнал','Ukrainian'=>'журнал','Korean'=>'잡지','Japanese'=>'雑誌','Spanish'=>'revista']
-];
-$tradAsunto = [
-    'French'=>'Nouveau lancement de','English'=>'New release of','Russian'=>'Новый релиз','Ukrainian'=>'Новий реліз',
-    'Korean'=>'의 새 출시','Japanese'=>'の新リリース','Spanish'=>'Nuevo lanzamiento de'
+    'Radio'=>$programa,
+    'TV'=>$programa,
+    'Magazine'=>['French'=>'votre magazine','English'=>'your magazine','Russian'=>'вашем журнале','Ukrainian'=>'ваш журнал і він','Korean'=>'잡지를','Japanese'=>'雑誌を','Spanish'=>'su revista']
 ];
 function obtenerMensaje($idioma, $mediaTraducido, $enlace){
     $mensajes = [
-        'French'=>"<p>Bonjour, il y a quelque temps, j'ai découvert votre {$mediaTraducido} et j'aime beaucoup.<br> Je vous informe que j'ai un projet et j'aimerais savoir si je pourrais avoir une opportunité.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Merci pour votre temps.</p>",
-        'English'=>"<p>Hello, some time ago I discovered your {$mediaTraducido} and I like it a lot.<br> I want to tell you I have a project and would like to know if I could have an opportunity.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Thank you for your time.</p>",
-        'Russian'=>"<p>Здравствуйте, некоторое время назад я узнал о вашем {$mediaTraducido} и мне очень понравилось.<br> Хочу сообщить, что у меня есть проект, и я хотел бы узнать, есть ли возможность.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Спасибо за ваше время.</p>",
-        'Ukrainian'=>"<p>Привіт, деякий час тому я дізнався про ваш {$mediaTraducido} і він мені дуже подобається.<br> Хочу повідомити, що у мене є проєкт, і я хотів би дізнатись, чи можу я мати можливість.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Дякую за ваш час.</p>",
-        'Korean'=>"<p>안녕하세요, 얼마 전에 귀하의 {$mediaTraducido}를 알게 되었고 매우 좋아합니다.<br> 프로젝트가 있어 기회가 있을지 알고 싶습니다.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>시간 내주셔서 감사합니다.</p>",
-        'Japanese'=>"<p>こんにちは、しばらく前にあなたの{$mediaTraducido}を知り、とても気に入っています.<br>プロジェクトがあり、チャンスがあるかどうか知りたいです。</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>お時間をいただきありがとうございます。</p>",
-        'Spanish'=>"<p>Hola, hace un tiempo conocí su {$mediaTraducido} y me gusta mucho.<br> Le comento que tengo un proyecto y me gustaría saber si podría tener alguna oportunidad<br></p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>gracias por su tiempo.</p>"
+        'French'=>"<p>Bonjour, il y a quelque temps, j'ai découvert {$mediaTraducido} et j'aime beaucoup.<br> Je vous informe que j'ai un projet et j'aimerais savoir si je pourrais avoir une opportunité.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Merci pour votre temps.</p>",
+        'English'=>"<p>Hello, some time ago I discovered {$mediaTraducido} and I like it a lot.<br> I want to tell you I have a project and would like to know if I could have an opportunity.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Thank you for your time.</p>",
+        'Russian'=>"<p>Здравствуйте, некоторое время назад я узнал о {$mediaTraducido} и мне очень понравилось.<br> Хочу сообщить, что у меня есть проект, и я хотел бы узнать, есть ли возможность.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Спасибо за ваше время.</p>",
+        'Ukrainian'=>"<p>Привіт, деякий час тому я дізнався про {$mediaTraducido} мені дуже подобається.<br> Хочу повідомити, що у мене є проєкт, і я хотів би дізнатись, чи можу я мати можливість.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Дякую за ваш час.</p>",
+        'Korean'=>"<p>안녕하세요, 얼마 전에 귀하의 {$mediaTraducido} 알게 되었고 매우 좋아합니다.<br> 프로젝트가 있어 기회가 있을지 알고 싶습니다.</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>시간 내주셔서 감사합니다.</p>",
+        'Japanese'=>"<p>こんにちは、しばらく前にあなたの{$mediaTraducido}知り、とても気に入っています。<br>プロジェクトがあり、チャンスがあるかどうか知りたいです。</p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>お時間をいただきありがとうございます。</p>",
+        'Spanish'=>"<p>Hola, hace un tiempo conocí {$mediaTraducido} y me gusta mucho.<br> Le comento que tengo un proyecto y me gustaría saber si podría tener alguna oportunidad.<br></p><p><a href=\"{$enlace}\">{$enlace}</a></p><p>Gracias por su tiempo.</p>"
     ];
     return $mensajes[$idioma] ?? $mensajes['English'];
 }
@@ -126,13 +130,12 @@ $mensajesParaEnviar = [];
 foreach($contactos as $contacto){
     $idioma = $contacto['secondary_language'];
     $mediaType = $contacto['media_type'];
-    $lanzTraducido = $tradLanzamiento[$campana['tipo_de_lanzamiento']][$idioma] ?? $campana['tipo_de_lanzamiento'];
-    $mediaTraducido = $traduccionesMedia[$mediaType][$idioma] ?? $mediaType;
-    if($idioma==='Korean'||$idioma==='Japanese'){
-        $asunto = $lanzTraducido.$tradAsunto[$idioma];
-    }else{
-        $asunto = $tradAsunto[$idioma].' '.$lanzTraducido;
+    if (!isset($programa[$idioma])) {
+        $idioma = 'English';
     }
+    $lanzamiento = ucfirst(strtolower($campana['tipo_de_lanzamiento']));
+    $asunto = ($asuntos[$lanzamiento] ?? $asuntos['Single'])[$idioma];
+    $mediaTraducido = ($traduccionesMedia[$mediaType] ?? $programa)[$idioma];
     $mensaje = obtenerMensaje($idioma,$mediaTraducido,$campana['enlace']);
     $mensajesParaEnviar[] = [
         'id_enviado'=>$contacto['id'],
