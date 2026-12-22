@@ -14,6 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 }
 
 include '../config/conexion.php';
+include '../config/logs.php';
 
 $con = conectar();
 
@@ -171,6 +172,7 @@ try {
     $stmtUpd = $con->prepare("UPDATE bandejas_campaña SET estado = 1 WHERE id = ?");
     $stmtUpd->bind_param("i", $d['id_bandeja']);
     $stmtUpd->execute();
+    registrarLog($con, 'respuesta', 'ok', $id_campana, $d['id_contacto'], $d['email']);
 }
 
 
@@ -193,6 +195,7 @@ while ($row = $resRef->fetch_assoc()) {
 
 
 } catch (Exception $e) {
+    registrarLog($con, 'respuesta', 'error', $id_campana, $d['id_contacto'] ?? null, ($d['email'] ?? '') . ': ' . $e->getMessage());
     echo json_encode([
         'data' => $dataFiles,
         'error' => true,

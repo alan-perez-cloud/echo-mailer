@@ -17,6 +17,7 @@ $dotenv->load();
 
 // incluir archivos necesarios
 require_once '../config/conexion.php';
+require_once '../config/logs.php';
 
 //  tokens Groq
 $TOKENS_GROQ = [
@@ -375,7 +376,7 @@ try {
     echo "\n";
     
     // rpeparar y ejecutar consulta para obtener registros
-    $stmt_select = $con->prepare("SELECT id, mensaje FROM bandejas_campaña WHERE id_campaña = ? ORDER BY id");
+    $stmt_select = $con->prepare("SELECT id, id_contacto, mensaje FROM bandejas_campaña WHERE id_campaña = ? ORDER BY id");
     $stmt_select->bind_param("i", $id_campana);
     $stmt_select->execute();
     $resultado = $stmt_select->get_result();
@@ -427,6 +428,7 @@ try {
         
         if ($stmt_update->execute()) {
             $contadores['actualizados']++;
+            registrarLog($con, 'clasificacion', 'ok', $id_campana, $fila['id_contacto'], "estado=$estado audio=$audio video=$video ficha=$ficha");
             
            
             if ($contadores['procesados'] % 10 === 0) {
@@ -434,6 +436,7 @@ try {
             }
         } else {
             $contadores['errores']++;
+            registrarLog($con, 'clasificacion', 'error', $id_campana, $fila['id_contacto'], $stmt_update->error);
             echo "Error actualizando registro ID $id: " . $stmt_update->error . "\n";
         }
         

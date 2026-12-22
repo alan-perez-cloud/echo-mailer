@@ -2,6 +2,7 @@
 require __DIR__.'/../vendor/autoload.php';
 //require '../config/conexion.php';
 require __DIR__.'/../config/conexion.php';
+require __DIR__.'/../config/logs.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
@@ -47,6 +48,7 @@ $credenciales = $stmtCred->get_result()->fetch_assoc();
 $stmtCred->close();
 
 if (!$credenciales) {
+    registrarLog($connec, 'envio', 'error', $idCampana, null, 'Credenciales de email no encontradas');
     http_response_code(404);
     echo json_encode(['error' => 'Credenciales de email no encontradas']);
     exit;
@@ -74,6 +76,7 @@ while ($row = $result->fetch_assoc()) {
 $stmt->close();
 
 if (empty($contactos)) {
+    registrarLog($connec, 'envio', 'ignorado', $idCampana, null, 'Sin contactos pendientes');
     echo json_encode([
         'mensaje' => 'No hay contactos pendientes para enviar',
         'total' => 0
@@ -128,6 +131,7 @@ foreach($contactos as $contacto){
     $mensaje = obtenerMensaje($idioma,$mediaTraducido,$campana['enlace']);
     $mensajesParaEnviar[] = [
         'id_enviado'=>$contacto['id'],
+        'id_contacto'=>$contacto['id_contacto'],
         'destinatario'=>$contacto['email'],
         'nombre'=>$contacto['name'],
         'asunto'=>$asunto,
@@ -175,10 +179,12 @@ try{
                 $stmtUpdate->bind_param("i",$item['id_enviado']);
                 $stmtUpdate->execute();
                 $stmtUpdate->close();
+                registrarLog($connec, 'envio', 'ok', $idCampana, $item['id_contacto'], $item['destinatario']);
                 error_log("Email enviado a: ".$item['destinatario']);
             }
         }catch(Exception $e){
             $errores[]=['email'=>$item['destinatario'],'error'=>$e->getMessage()];
+            registrarLog($connec, 'envio', 'error', $idCampana, $item['id_contacto'], $item['destinatario'].': '.$e->getMessage());
             error_log("Error enviando a {$item['destinatario']}: ".$e->getMessage());
         }
         // pausas entre envios
@@ -187,6 +193,7 @@ try{
         }
     }
 }catch(Exception $e){
+    registrarLog($connec, 'envio', 'error', $idCampana, null, 'SMTP: '.$mail->ErrorInfo);
     error_log("Error SMTP general: ".$mail->ErrorInfo);
     $errores[]=['error'=>$mail->ErrorInfo];
 }
