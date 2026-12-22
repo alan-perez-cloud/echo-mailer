@@ -199,7 +199,7 @@ function analizarConIA($mensaje, $token) {
  * funcion analizar con regex mejorado integrada directamente (BACKUP)
  */
 function analizarConRegexMejorado($texto) {
-    $texto_lower = strtolower($texto);
+    $texto_lower = mb_strtolower($texto, 'UTF-8');
     
     $audio = 0;
     $video = 0; 
@@ -376,7 +376,7 @@ try {
     echo "\n";
     
     // rpeparar y ejecutar consulta para obtener registros
-    $stmt_select = $con->prepare("SELECT id, id_contacto, mensaje FROM bandejas_campaña WHERE id_campaña = ? ORDER BY id");
+    $stmt_select = $con->prepare("SELECT id, id_contacto, mensaje FROM bandejas_campaña WHERE id_campaña = ? AND estado IS NULL ORDER BY id");
     $stmt_select->bind_param("i", $id_campana);
     $stmt_select->execute();
     $resultado = $stmt_select->get_result();
@@ -385,7 +385,7 @@ try {
     $total_filas = $resultado->num_rows;
     
     if ($total_filas === 0) {
-        echo "No se encontraron registros para la campaña $id_campana\n";
+        echo "No hay mensajes por revisar en la campaña $id_campana\n";
         exit;
     }
     

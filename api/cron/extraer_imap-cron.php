@@ -19,6 +19,8 @@ header("Content-Type: application/json; charset=UTF-8");
 require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/../config/conexion.php';
 require __DIR__.'/../config/logs.php';
+require __DIR__.'/../config/modo_prueba.php';
+require __DIR__.'/../config/mensaje.php';
 
 $con = conectar();
 $con->set_charset("utf8mb4");
@@ -42,6 +44,7 @@ if (!$resCuentas || $resCuentas->num_rows === 0) {
 
 $resultado = [];
 $campanasEscaneadas = [];
+$correo = columnaCorreo();
 
 while ($cuenta = $resCuentas->fetch_assoc()) {
 
@@ -57,7 +60,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     // traer todos los contactos con campañas activas de esta cuenta una sola vez
     $stmtContactos = $con->prepare("
         SELECT DISTINCT 
-            mc.email,
+            mc.$correo AS email,
             mc.id,
             mc.name,
             mc.secondary_language,
@@ -79,7 +82,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     $campanasUnicas = [];
     
     while ($row = $resContactos->fetch_assoc()) {
-        $email = strtolower($row['email']);
+        $email = strtolower(trim((string) $row['email']));
         if (!isset($contactosMap[$email])) {
             $contactosMap[$email] = [];
         }
@@ -205,16 +208,8 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         }
 
         // SOLO SI ES NUEVO, procesar el mensaje completo
-        $rawMessage = imap_fetchbody($inbox, $email_number, 1);
-        $message = limpiarMensaje(decodificarMensaje($rawMessage));
-
-        // extraer asunto
-        $asunto = isset($overview[0]->subject) ? $overview[0]->subject : '';
-        $asuntoDecodificado = imap_mime_header_decode($asunto);
-        $asunto = '';
-        foreach ($asuntoDecodificado as $elemento) {
-            $asunto .= $elemento->text;
-        }
+        $message = leerMensaje($inbox, $email_number);
+        $asunto = decodificarAsunto($overview[0]->subject ?? '');
 
         // contar emails existentes para calcular replica
         $stmtCount = $con->prepare("
@@ -306,38 +301,3 @@ if (empty($resultado)) {
 @imap_alerts();
 
 exit;
-
-function decodificarMensaje($rawMessage) {
-    $decoded = quoted_printable_decode($rawMessage);
-    if (preg_match('/^[A-Za-z0-9+\/=\s]+$/', trim($rawMessage))) {
-        $cleanBase64 = preg_replace('/\s+/', '', $rawMessage);
-        $base64Decoded = base64_decode($cleanBase64, true);
-        if ($base64Decoded !== false) {
-            return $base64Decoded;
-        }
-    }
-    return $decoded;
-}
-
-function limpiarMensaje($message) {
-    $patronesLimpiar = [
-        '/Enviado desde el correo electrónico seguro de \[Proton Mail\]\(.*?\)\.?/i',
-        '/Sent from \[Proton Mail\]\(.*?\)\.?/i',
-        '/Envoyé depuis \[Proton Mail\]\(.*?\)\.?/i',
-        '/\[Proton Mail\]\(https:\/\/proton\.me\/mail\/home\)/i',
-        '/https:\/\/proton\.me\/mail\/home/i'
-    ];
-    foreach ($patronesLimpiar as $patron) {
-        $message = preg_replace($patron, '', $message);
-    }
-    $separadores = ['________________________________', 'From:', 'De:', '-----Original Message-----', 'El ', 'On '];
-    foreach ($separadores as $sep) {
-        $parte = strstr($message, $sep, true);
-        if ($parte !== false) {
-            $message = trim($parte);
-            break;
-        }
-    }
-    $message = preg_replace('/\n\s*\n/', "\n", $message);
-    return trim($message);
-}

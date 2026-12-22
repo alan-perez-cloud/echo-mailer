@@ -15,6 +15,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 
 include '../config/conexion.php';
 include '../config/logs.php';
+require __DIR__.'/../vendor/autoload.php';
+require __DIR__.'/../config/modo_prueba.php';
 
 $con = conectar();
 
@@ -23,9 +25,10 @@ $id_campana = intval($_GET['id_campana']);
 
 
 
+$correo = columnaCorreo();
 $sql = "SELECT 
             b.id_contacto, 
-            m.email, 
+            m.$correo AS email, 
             b.id, 
             b.asunto, 
             b.idioma, 
@@ -113,7 +116,8 @@ while ($row = $resultado->fetch_assoc()) {
         'email' => $row['email'],       
         'id_contacto' => $row['id_contacto'],
         'id_bandeja' => $row['id'],
-        'asunto' => trim($row['prefijo'] . ' ' . $row['asunto']),
+        // si el medio ya respondió con "Re:", no repetirlo
+        'asunto' => preg_match('/^re\s*:/i', $row['asunto']) ? $row['asunto'] : trim($row['prefijo'] . ' ' . $row['asunto']),
         'idioma' => $row['idioma'],
         'mensaje' => $mensaje
     ];
@@ -128,7 +132,6 @@ while ($row = $resultado->fetch_assoc()) {
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-require __DIR__.'/../vendor/autoload.php';
 
 $id_campana = intval($_GET['id_campana']);
 
@@ -160,21 +163,28 @@ try {
     $mail->Port       = $cred['smtp_port'];
     $mail->CharSet    = 'UTF-8';
 
-    foreach ($dataFiles as $d) {
-    $mail->clearAddresses();
     $mail->setFrom($cred['email'], $cred['sender_name']);
-    $mail->addAddress($d['email']);
-    $mail->Subject = $d['asunto'];
-    $mail->Body    = $d['mensaje'];
-    $mail->send();
+    $conError = 0;
 
-    // actualizar estado
-    $stmtUpd = $con->prepare("UPDATE bandejas_campaña SET estado = 1 WHERE id = ?");
-    $stmtUpd->bind_param("i", $d['id_bandeja']);
-    $stmtUpd->execute();
-    registrarLog($con, 'respuesta', 'ok', $id_campana, $d['id_contacto'], $d['email']);
-}
+    foreach ($dataFiles as $d) {
+        try {
+            $mail->clearAddresses();
+            $mail->addAddress((string) $d['email']);
+            $mail->Subject = $d['asunto'];
+            $mail->Body    = $d['mensaje'];
+            $mail->send();
 
+            // actualizar estado
+            $stmtUpd = $con->prepare("UPDATE bandejas_campaña SET estado = 1 WHERE id = ?");
+            $stmtUpd->bind_param("i", $d['id_bandeja']);
+            $stmtUpd->execute();
+            registrarLog($con, 'respuesta', 'ok', $id_campana, $d['id_contacto'], $d['email']);
+        } catch (Exception $e) {
+            // sigue en estado 0, se reintenta la próxima vez
+            $conError++;
+            registrarLog($con, 'respuesta', 'error', $id_campana, $d['id_contacto'], $d['email'] . ': ' . $e->getMessage());
+        }
+    }
 
 // refrescar bandeja
 $stmtRef = $con->prepare("SELECT id_contacto, asunto, idioma, mensaje, id FROM bandejas_campaña WHERE id_campaña=? AND estado=0");
@@ -189,13 +199,13 @@ while ($row = $resRef->fetch_assoc()) {
 
     echo json_encode([
     'data' => $bandejaActualizada,
-    'error' => false,
-    'message' => 'Emails enviados y bandeja recargada'
+    'error' => $conError > 0,
+    'message' => $conError > 0 ? "$conError emails no se pudieron enviar" : 'Emails enviados y bandeja recargada'
 ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 
 
 } catch (Exception $e) {
-    registrarLog($con, 'respuesta', 'error', $id_campana, $d['id_contacto'] ?? null, ($d['email'] ?? '') . ': ' . $e->getMessage());
+    registrarLog($con, 'respuesta', 'error', $id_campana, null, $e->getMessage());
     echo json_encode([
         'data' => $dataFiles,
         'error' => true,

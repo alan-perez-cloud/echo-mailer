@@ -4,6 +4,7 @@ require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/../config/conexion.php';
 require __DIR__.'/../config/logs.php';
 require __DIR__.'/../config/lanzar.php';
+require __DIR__.'/../config/modo_prueba.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
@@ -60,8 +61,9 @@ if (!$credenciales) {
 // ============================================
 // conseguir contactos pendientes con estado = 0
 // ============================================
+$correo = columnaCorreo();
 $sql = "SELECT e.id, e.id_contacto, e.estado,
-               c.secondary_language, c.media_type, c.email, c.name
+               c.secondary_language, c.media_type, c.$correo AS email, c.name
         FROM enviados e
         INNER JOIN media_contacts c ON e.id_contacto = c.id
         WHERE e.campaña_id = ? AND e.estado = 0 
@@ -135,7 +137,7 @@ foreach($contactos as $contacto){
     $mensajesParaEnviar[] = [
         'id_enviado'=>$contacto['id'],
         'id_contacto'=>$contacto['id_contacto'],
-        'destinatario'=>$contacto['email'],
+        'destinatario'=>(string) $contacto['email'],
         'nombre'=>$contacto['name'],
         'asunto'=>$asunto,
         'mensaje'=>$mensaje
@@ -208,6 +210,7 @@ $connec->close();
 // ============================================
 echo json_encode([
     'success'=>true,
+    'modo_prueba'=>modoPrueba(),
     'campana_id'=>$idCampana,
     'total_procesados'=>count($mensajesParaEnviar),
     'total_enviados'=>count($enviados),
