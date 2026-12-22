@@ -3,6 +3,9 @@
 
 Dotenv\Dotenv::createImmutable(__DIR__ . '/../bandeja')->safeLoad();
 
+// si Groq lo retira: https://console.groq.com/docs/deprecations
+const MODELO_GROQ = 'openai/gpt-oss-20b';
+
 //  tokens Groq
 $TOKENS_GROQ = [
     $_ENV['TOKENS_GROQ_1'] ?? '',
@@ -19,7 +22,7 @@ Reglas:
 **Importante:** si estado=0 **nunca deben ir mas de 2 archivos en 0**. 
 **Importante:** el resultado final nunca debe ser 0,0,0,0 **.
 *Importante:** si estado=2 **los 3 archivos deben estar en 0**. 
-***Importante:** si mencionan algun formato de video o 4k, mov, avi, mp4 entonces estan pidiendo video → 0,0,0,1 **. 
+***Importante:** si mencionan algun formato de video o 4k, mov, avi, mp4 entonces estan pidiendo video → 0,0,1,0 **. 
 Ignora opiniones neutrales y negativas, insultos, comentarios generales negativos o solicitudes de contratos/permisos.  
 Ejemplos:
 - \"Quiero la biografía del grupo\" → 0,0,0,1  
@@ -55,9 +58,12 @@ function testearTokenGroq($token) {
                 "content" => $mensaje_test
             ]
         ],
-        "model" => "llama-3.1-8b-instant",
+        "model" => MODELO_GROQ,
         "temperature" => 0.1,
-        "max_tokens" => 50
+        // este modelo razona antes de responder y eso también gasta tokens
+        "reasoning_effort" => "low",
+        "include_reasoning" => false,
+        "max_completion_tokens" => 1024
     ];
     
     $ch = curl_init();
@@ -140,9 +146,12 @@ function analizarConIA($mensaje, $token) {
                 "content" => $mensaje
             ]
         ],
-        "model" => "llama-3.1-8b-instant",
+        "model" => MODELO_GROQ,
         "temperature" => 0.1,
-        "max_tokens" => 50
+        // este modelo razona antes de responder y eso también gasta tokens
+        "reasoning_effort" => "low",
+        "include_reasoning" => false,
+        "max_completion_tokens" => 1024
     ];
     
     $ch = curl_init();
