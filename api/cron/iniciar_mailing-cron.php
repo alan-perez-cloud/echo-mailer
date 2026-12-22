@@ -3,6 +3,7 @@ require __DIR__.'/../vendor/autoload.php';
 //require '../config/conexion.php';
 require __DIR__.'/../config/conexion.php';
 require __DIR__.'/../config/logs.php';
+require __DIR__.'/../config/lanzar.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
@@ -19,6 +20,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 $connec = conectar();
+
+lanzarProgramadas($connec);
 
 // ============================================
 // buscar la primera campaña activa = 3

@@ -71,8 +71,9 @@ CREATE TABLE `campañas` (
   `enlace` text NOT NULL,
   `music_genre` enum('Pop','Rock','Jazz','World Music','Classical') NOT NULL,
   `fecha_creacion` datetime DEFAULT current_timestamp(),
-  `activa` tinyint(1) DEFAULT 1,
+  `activa` tinyint(1) DEFAULT 1 COMMENT '0=pausada, 1=activa, 2=cerrada, 3=en proceso, 4=en espera',
   `ultima_actualizacion_imap` datetime DEFAULT NULL,
+  `programada_para` datetime DEFAULT NULL,
   `id_email_account` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -123,7 +124,7 @@ CASE
   ) THEN 3
   ELSE 1
 END
-WHERE c.id = NEW.campaña_id
+WHERE c.id = NEW.campaña_id AND c.activa <> 4
 $$
 DELIMITER ;
 DELIMITER $$

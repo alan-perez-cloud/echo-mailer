@@ -46,7 +46,19 @@
             >
               <div v-if="c.activa == 2" class="cerrada-label">CERRADA</div>
 
-              <label v-if="c.activa != 2" class="toggle-switch">
+              <button
+                v-if="c.activa == 4"
+                type="button"
+                class="btn-econf"
+                @click="abrirModalLanzar(c)"
+              >
+                Lanzar
+              </button>
+
+              <label
+                v-if="c.activa != 2 && c.activa != 4"
+                class="toggle-switch"
+              >
                 <input
                   class="slideActive"
                   type="checkbox"
@@ -57,13 +69,7 @@
               </label>
 
               <div class="status-dot active"></div>
-              <span class="status-text">{{
-                c.activa == 0
-                  ? "Pausada"
-                  : c.activa == 3
-                    ? "En proceso"
-                    : "Activa"
-              }}</span>
+              <span class="status-text">{{ textoEstado(c) }}</span>
             </div>
           </td>
 
@@ -168,10 +174,62 @@
       </div>
     </div>
   </div>
+
+  <!-- modal lanzar o programar -->
+
+  <div class="modal fade" id="modalLanzar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-dark" v-if="campanaALanzar">
+        <div class="modal-header">
+          <h5 class="modal-title">
+            Lanzar {{ campanaALanzar.nombre_lanzamiento }}
+          </h5>
+          <button
+            type="button"
+            class="btn-close"
+            data-bs-dismiss="modal"
+          ></button>
+        </div>
+        <div class="modal-body mod-delete">
+          <p v-if="campanaQueSeCierra">
+            Al lanzarla se cerrará "{{ campanaQueSeCierra.nombre_lanzamiento }}"
+            de {{ campanaQueSeCierra.artista }}, que usa la misma cuenta.
+          </p>
+          <label for="fechaLanzamiento">Programar para</label>
+          <input
+            id="fechaLanzamiento"
+            v-model="fechaLanzamiento"
+            type="datetime-local"
+            class="form-control"
+          />
+          <p v-if="errorLanzar" class="text-danger">{{ errorLanzar }}</p>
+        </div>
+        <div class="form-actions d-flex justify-content-end">
+          <button
+            v-if="campanaALanzar.programada_para"
+            class="btn-edark"
+            @click="enviarLanzamiento({ programada_para: null })"
+          >
+            Quitar fecha
+          </button>
+          <button
+            class="btn-edark"
+            :disabled="!fechaLanzamiento"
+            @click="enviarLanzamiento({ programada_para: fechaLanzamiento })"
+          >
+            Programar
+          </button>
+          <button class="btn-econf" @click="enviarLanzamiento({})">
+            Lanzar ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { Chart } from "chart.js/auto";
 
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
@@ -184,6 +242,63 @@ const datosEstadisticas = ref(null);
 const cargandoEstadisticas = ref(false);
 
 const idPendientePausar = ref(null);
+
+function textoEstado(c) {
+  if (c.activa == 4) {
+    return c.programada_para
+      ? `Programada ${c.programada_para.slice(0, 16)}`
+      : "En espera";
+  }
+  if (c.activa == 0) return "Pausada";
+  return c.activa == 3 ? "En proceso" : "Activa";
+}
+
+const campanaALanzar = ref(null);
+const fechaLanzamiento = ref("");
+const errorLanzar = ref("");
+
+// solo puede haber una campaña abierta por cuenta de correo
+const campanaQueSeCierra = computed(() =>
+  campanas.value.find(
+    (c) =>
+      c.id_email_account == campanaALanzar.value?.id_email_account &&
+      [0, 1, 3].includes(Number(c.activa)),
+  ),
+);
+
+function abrirModalLanzar(campana) {
+  campanaALanzar.value = campana;
+  fechaLanzamiento.value =
+    campana.programada_para?.slice(0, 16).replace(" ", "T") || "";
+  errorLanzar.value = "";
+  bootstrap.Modal.getOrCreateInstance(
+    document.getElementById("modalLanzar"),
+  ).show();
+}
+
+async function enviarLanzamiento(datos) {
+  errorLanzar.value = "";
+  try {
+    const res = await fetch(
+      "http://localhost/prom_system/api/campanas/lanzar_campana.php",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: campanaALanzar.value.id, ...datos }),
+      },
+    );
+    const data = await res.json();
+    if (!data.success) {
+      errorLanzar.value = data.error;
+      return;
+    }
+    bootstrap.Modal.getInstance(document.getElementById("modalLanzar")).hide();
+    cargarCampanas();
+  } catch (err) {
+    console.error("Error:", err);
+    errorLanzar.value = "Error de conexión";
+  }
+}
 
 function modalConfirmarPausar(campana) {
   idPendientePausar.value = campana;
@@ -619,7 +734,7 @@ function renderGraficos() {
 
 // fin de simulacion
 
-onMounted(() => {
+function cargarCampanas() {
   fetch("http://localhost/prom_system/api/config/conex-campanas.php")
     .then((response) => {
       if (!response.ok) {
@@ -634,7 +749,9 @@ onMounted(() => {
     .catch((err) => {
       console.error("Error en la respuesta de campañas: ", err);
     });
-});
+}
+
+onMounted(cargarCampanas);
 
 function actualizarActiva(campana) {
   // si esta activa (1 o 3) y quiere pausar -> estado 0
@@ -911,20 +1028,24 @@ a {
   padding-right: 0 !important;
 }
 
-#modalConfirmarPausar {
+#modalConfirmarPausar,
+#modalLanzar {
   backdrop-filter: blur(2px) saturate(130%);
   background-color: rgba(8, 47, 56, 0.322);
 }
 
-#modalConfirmarPausar {
+#modalConfirmarPausar,
+#modalLanzar {
   padding-inline: 0;
 }
 
-#modalConfirmarPausar .form-actions {
+#modalConfirmarPausar .form-actions,
+#modalLanzar .form-actions {
   padding-right: 0.5rem;
 }
 
-#modalConfirmarPausar .text-dark {
+#modalConfirmarPausar .text-dark,
+#modalLanzar .text-dark {
   padding-bottom: 1rem;
 }
 

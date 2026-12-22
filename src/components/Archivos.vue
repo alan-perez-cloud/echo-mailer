@@ -15,7 +15,8 @@
               (campana) =>
                 campana.activa === '1' ||
                 campana.activa === '0' ||
-                campana.activa === '3',
+                campana.activa === '3' ||
+                campana.activa === '4',
             )"
             :key="c.id"
             :value="c.id"

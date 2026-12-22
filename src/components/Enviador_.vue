@@ -598,7 +598,7 @@ const filtrarPorPaisExistente = ref("");
 const campActivasEnviadas = computed(() => {
   return (
     campEnviadas.value?.filter(
-      (camp) => (camp.activa == 1 || camp.activa == 3) && camp.sb != 0,
+      (camp) => [1, 3, 4].includes(Number(camp.activa)) && camp.sb != 0,
     ) || []
   );
 });
@@ -1234,14 +1234,9 @@ async function enviarCorreos() {
     checkeds.value.includes(item.id),
   );
 
-  const yaExiste = campEnviadas.value.find(
-    (c) => c.id_email_account == signature.value && c.activa == 1,
-  );
-
-  let mensaje =
-    yaExiste && !showSelect.value
-      ? `Crear esta campaña cerrará la campaña activa: "${yaExiste.nombre_lanzamiento}" de ${yaExiste.artista}.\n\n¿Seguro de agregar estos ${seleccionados.length} correos?`
-      : `¿Seguro de agregar estos ${seleccionados.length} correos?`;
+  const mensaje = showSelect.value
+    ? `¿Seguro de agregar estos ${seleccionados.length} correos?`
+    : `¿Seguro de agregar estos ${seleccionados.length} correos? La campaña quedará en espera hasta que la lances.`;
 
   const confirmacion = await mostrarModalConfirmacion(mensaje);
   if (!confirmacion) return;
