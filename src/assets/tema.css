@@ -1,0 +1,411 @@
+/* Paleta del panel. Para cambiarla, basta con tocar las variables de aquí. */
+:root {
+  --dark-echo: #1d3347;
+  --medium-echo: #526270;
+  --light-echo: #edf1f4;
+  --bright-echo: #ffffff;
+  --beige-echo: #ffffff;
+  --confirm-echo: #1e6b45;
+  --cta-echo: #a3262a;
+  --rojo-echo: #a3262a;
+  --alert-echo: #f7e8bf;
+
+  --fondo-echo: #edf1f4;
+  --tinta-echo: #14212e;
+  --linea-echo: #d3dce3;
+  --borde-campo-echo: #8495a3;
+  --accion-echo: #e3b23c;
+}
+
+body {
+  background: var(--fondo-echo);
+  color: var(--tinta-echo);
+}
+
+/* encabezado */
+#app nav.navbar {
+  background: var(--dark-echo) !important;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+#app .navbar-toggler {
+  filter: invert(1);
+}
+
+#app .echoLi .nav-link:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: white !important;
+}
+
+#app .echoLi .nav-link.active {
+  background: none;
+  border-radius: 0;
+  box-shadow: inset 0 -3px 0 var(--accion-echo) !important;
+  font-weight: 600;
+}
+
+/* cajas blancas con borde fino en vez de sombras y degradados */
+#app .miContenedor {
+  background: none;
+  box-shadow: none;
+}
+
+#app .datos-camp,
+#app .div-selector,
+#app .div-filtros,
+#app .cont-tabla,
+#app .div-bandeja,
+#app .card-btn,
+#app .tabla-campanas,
+#app .table-files {
+  background: white;
+  border: 1px solid var(--linea-echo);
+  border-radius: 12px;
+  box-shadow: none;
+  transform: none;
+}
+
+#app .tit-select::before {
+  display: none;
+}
+
+#app .div-selector label,
+#app .info-box span,
+#app h1,
+#app h4,
+#app .subti {
+  color: var(--tinta-echo) !important;
+}
+
+/* campos */
+#app .form-control,
+#app .form-select,
+#app .searcher-echo {
+  background-color: white;
+  color: var(--tinta-echo);
+  border: 1px solid var(--borde-campo-echo);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+#app .form-control:focus,
+#app .form-select:focus,
+#app .searcher-echo:focus {
+  background-color: white;
+  color: var(--tinta-echo);
+  border-color: var(--dark-echo);
+  box-shadow: 0 0 0 3px rgba(227, 178, 60, 0.45);
+}
+
+#app .form-control::placeholder,
+#app .searcher-echo::placeholder {
+  color: var(--medium-echo);
+  opacity: 1;
+}
+
+#app .form-select option {
+  background: white;
+  color: var(--tinta-echo);
+}
+
+/* botones: oro para la acción principal, azul para el resto */
+#app .btn-econf {
+  background-color: var(--accion-echo) !important;
+  border: 1px solid var(--accion-echo) !important;
+  border-radius: 8px;
+  color: var(--tinta-echo);
+  font-weight: 600;
+}
+
+#app .btn-econf:hover {
+  background-color: #d3a02a !important;
+  color: var(--tinta-echo);
+  box-shadow: none;
+}
+
+#app .btn-edark,
+#app .btn-eclose {
+  background-color: white !important;
+  border: 1px solid var(--dark-echo) !important;
+  border-radius: 8px;
+  color: var(--dark-echo);
+  box-shadow: none;
+  transform: none;
+}
+
+#app .btn-edark:hover,
+#app .btn-eclose:hover {
+  background-color: var(--light-echo) !important;
+  color: var(--dark-echo);
+  box-shadow: none;
+}
+
+#app .btn-edelete {
+  background-color: white !important;
+  border: 1px solid var(--cta-echo) !important;
+  border-radius: 8px;
+  color: var(--cta-echo);
+}
+
+#app .btn-edelete:hover {
+  background-color: var(--cta-echo) !important;
+  color: white;
+}
+
+#app button:disabled {
+  opacity: 0.55;
+}
+
+#app .btn-echo {
+  background-color: white;
+  border: 1px solid #b9c6d0;
+  border-radius: 8px;
+  color: var(--tinta-echo);
+  box-shadow: none;
+  transform: none;
+}
+
+#app .btn-echo:hover {
+  background-color: var(--light-echo);
+}
+
+#app .btn-echo.btn-bande {
+  background-color: var(--dark-echo);
+  border-color: var(--dark-echo);
+  color: white;
+}
+
+#app .btn-echo.action {
+  background-color: var(--dark-echo);
+  border-color: var(--dark-echo);
+  color: white;
+}
+
+#app .btn-campaña {
+  border: 1px solid var(--linea-echo);
+  border-radius: 12px !important;
+  background: white;
+  color: var(--tinta-echo);
+  box-shadow: none;
+}
+
+#app .btn-campaña.active {
+  border-color: var(--dark-echo);
+  background: var(--dark-echo) !important;
+  color: white;
+}
+
+/* campañas */
+#app .tabla-campanas {
+  overflow: hidden;
+}
+
+#app .tabla-campanas tr {
+  background: white;
+}
+
+#app .tabla-campanas tbody td {
+  background: white;
+  color: var(--tinta-echo);
+  border-bottom: 1px solid var(--linea-echo);
+  font-size: 1rem;
+}
+
+#app .tabla-campanas th {
+  font-size: 1rem;
+}
+
+#app .tabla-campanas h5,
+#app .tabla-campanas .dato {
+  color: var(--medium-echo);
+}
+
+#app .tabla-campanas a,
+#app .tabla-campanas .status-text {
+  background: none;
+  border: 0;
+  color: var(--tinta-echo);
+}
+
+#app .tabla-campanas .status-text {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+#app .toggle-switch .slider {
+  background-color: var(--borde-campo-echo);
+  box-shadow: none;
+}
+
+#app .toggle-switch input:checked + .slider {
+  background-color: var(--confirm-echo);
+}
+
+#app .cerrada-label {
+  border: 0;
+  background: none !important;
+  box-shadow: none;
+  color: var(--medium-echo);
+  transform: translateX(-50%);
+}
+
+#app .cerrada-label ~ .status-text {
+  display: none;
+}
+
+#app .cuenta .progress {
+  background: var(--linea-echo);
+}
+
+#app .cuenta .progress-bar,
+#app .resumen .barra div {
+  background-color: var(--accion-echo);
+}
+
+/* ventanas */
+#app .modal-content {
+  border: 0;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+#app .modal-header {
+  background: var(--dark-echo);
+  border: 0;
+}
+
+#app .modal-title {
+  color: white;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+#app .modal-header .btn-close {
+  filter: invert(1) grayscale(1) brightness(2);
+}
+
+#app .modal-content.text-dark,
+#app .modal-body,
+#app .mod-delete {
+  background: white;
+  color: var(--tinta-echo);
+}
+
+#app .modal-body label {
+  color: var(--tinta-echo);
+}
+
+#app .modal-footer,
+#app .form-actions {
+  margin: 0;
+  padding: 12px 16px;
+  background: white;
+  border-top: 1px solid var(--linea-echo);
+}
+
+#app .modal-footer .form-check-label {
+  color: var(--tinta-echo) !important;
+}
+
+#app .div-toggle {
+  box-shadow: none;
+}
+
+/* bandeja */
+#app .card-btn {
+  border-left: 4px solid var(--linea-echo);
+  margin-bottom: 0;
+}
+
+#app .card-btn.card-active {
+  background: white !important;
+  border-left: 4px solid var(--accion-echo) !important;
+  box-shadow: none !important;
+}
+
+#app .card-btn.card-active::after {
+  display: none;
+}
+
+#app .card-btn .card-title,
+#app .card-btn.card-active .card-title {
+  color: var(--tinta-echo) !important;
+  font-weight: 600;
+}
+
+#app .card-btn .name-type {
+  color: var(--medium-echo) !important;
+  text-shadow: none;
+}
+
+#app .card-message h6 {
+  color: var(--tinta-echo);
+  font-weight: 700;
+}
+
+#app .div-bandeja .list-group-item {
+  border-bottom: 1px solid var(--linea-echo) !important;
+}
+
+#app .debug-toggle {
+  background: var(--dark-echo);
+  box-shadow: none;
+}
+
+/* contactos y archivos */
+#app .mi-tabla tbody tr:hover {
+  background: white;
+  color: var(--tinta-echo);
+}
+
+@media (min-width: 768px) {
+  #app .mi-tabla tbody tr:hover td {
+    background: var(--light-echo);
+  }
+}
+
+#app .mi-checkbox {
+  background-color: white;
+  border-color: var(--borde-campo-echo);
+}
+
+#app .mi-checkbox:checked {
+  background-color: var(--dark-echo);
+}
+
+#app .table-files {
+  min-height: 0 !important;
+}
+
+#app .table-files tr {
+  background: white;
+  border-bottom: 1px solid var(--linea-echo);
+}
+
+#app .table-files td,
+#app .table-files a {
+  color: var(--tinta-echo);
+  background: none;
+}
+
+/* se repite en cada fila: aquí el oro sobra */
+#app .table-files .btn-econf {
+  background-color: white !important;
+  border-color: var(--dark-echo) !important;
+}
+
+#app .table-files .btn-econf:hover {
+  background-color: var(--light-echo) !important;
+}
+
+#app .table-files thead td {
+  background: var(--dark-echo);
+  color: white;
+}
+
+/* resultados */
+#app .barra {
+  background: var(--linea-echo);
+}

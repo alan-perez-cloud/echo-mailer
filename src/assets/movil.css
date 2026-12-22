@@ -28,7 +28,7 @@
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: var(--medium-echo);
+    background: var(--fondo-echo);
   }
 
   #app > .container-fluid,
@@ -65,8 +65,8 @@
     width: auto;
     height: calc(64px + env(safe-area-inset-bottom));
     padding: 0 0 env(safe-area-inset-bottom) !important;
-    background: var(--dark-echo) !important;
-    border-top: 1px solid var(--medium-echo);
+    background: white !important;
+    border-top: 1px solid var(--linea-echo);
   }
 
   .nav-movil a {
@@ -75,14 +75,14 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    color: var(--light-echo);
+    color: var(--medium-echo);
     font-size: 13px;
     text-decoration: none;
   }
 
   .nav-movil a.actual {
-    background: var(--medium-echo);
-    color: white;
+    box-shadow: inset 0 3px 0 var(--accion-echo);
+    color: var(--tinta-echo);
     font-weight: 700;
   }
 
@@ -115,7 +115,8 @@
   #app .tabla-campanas {
     display: block;
     overflow: visible;
-    box-shadow: none;
+    border: 0;
+    background: none;
   }
 
   #app .tabla-campanas thead {
@@ -133,11 +134,12 @@
     align-items: center;
     gap: 6px 14px;
     padding: 14px;
-    border-radius: 14px;
-    background: var(--dark-echo);
+    border: 1px solid var(--linea-echo);
+    border-radius: 12px;
+    background: white;
   }
 
-  #app .tabla-campanas td {
+  #app .tabla-campanas tbody td {
     display: block;
     padding: 0;
     border: 0;
@@ -145,7 +147,7 @@
     font-size: 1rem;
   }
 
-  #app .tabla-campanas td:first-child {
+  #app .tabla-campanas tbody td:first-child {
     flex: 1 1 70%;
   }
 
@@ -161,7 +163,6 @@
 
   #app .tabla-campanas h5 {
     margin: 0;
-    color: var(--light-echo);
     font-size: 0.95rem;
   }
 
@@ -176,7 +177,7 @@
     height: 44px;
   }
 
-  #app .tabla-campanas .dato {
+  #app .tabla-campanas tbody .dato {
     order: 2;
     font-size: 0.9rem;
   }
@@ -236,8 +237,8 @@
   #app .tabla-campanas .estadisticas button {
     width: 100%;
     min-height: 46px;
-    border: 1px solid var(--medium-echo);
-    border-radius: 10px;
+    border: 1px solid var(--linea-echo);
+    border-radius: 8px;
     font-size: 1rem;
   }
 
@@ -432,7 +433,7 @@
 
   #app .campana-movil label {
     margin-bottom: 4px;
-    color: white;
+    color: var(--tinta-echo);
     font-weight: 600;
   }
 
@@ -571,7 +572,6 @@
 
   #app .table-files .btn {
     min-height: 44px;
-    color: var(--light-echo);
     margin: 0;
   }
 
