@@ -27,7 +27,7 @@ $sql = "UPDATE bandejas_campaña
             inc_audio = 0,
             inc_video = 0,
             inc_ficha = 0
-        WHERE id_campaña = ?";
+        WHERE id_campaña = ? AND (estado IS NULL OR estado <> 1)";
 
 $stmt = $con->prepare($sql);
 $stmt->bind_param("i", $id_campaña);
