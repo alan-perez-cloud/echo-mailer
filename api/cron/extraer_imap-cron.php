@@ -132,13 +132,24 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         continue;
     }
 
-    // LIMITAR A 15 MAS RECIENTES
-    rsort($emails);
-    $emails = array_slice($emails, 0, 15);
+    // leer solo las cabeceras, en bloques, del mas antiguo al mas reciente
+    sort($emails);
+    $cabeceras = [];
+    foreach (array_chunk($emails, 200) as $bloque) {
+        $cabeceras = array_merge($cabeceras, imap_fetch_overview($inbox, implode(',', $bloque), 0) ?: []);
+    }
 
-    foreach ($emails as $email_number) {
-        $overview = imap_fetch_overview($inbox, $email_number, 0);
-        
+    // maximo 15 correos NUEVOS por pasada, los ya extraidos no cuentan
+    $limiteNuevos = 15;
+    $nuevosCuenta = 0;
+
+    foreach ($cabeceras as $cabecera) {
+        if ($nuevosCuenta >= $limiteNuevos) {
+            break;
+        }
+        $overview = [$cabecera];
+        $email_number = $cabecera->msgno;
+
         // extraer remitente
         $remitente = isset($overview[0]->from) ? $overview[0]->from : '';
         $emailRemitente = $remitente;
@@ -239,6 +250,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         registrarLog($con, 'imap', 'ok', $idCampanaAsignada, $contactoData['id'], 'Respuesta nueva: ' . $asunto);
 
         // sumar al contador de nuevos
+        $nuevosCuenta++;
         if (isset($campanasUnicas[$idCampanaAsignada])) {
             $campanasUnicas[$idCampanaAsignada]['nuevos_encontrados']++;
         }
