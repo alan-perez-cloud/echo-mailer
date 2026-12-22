@@ -18,6 +18,7 @@ header("Content-Type: application/json; charset=UTF-8");
 
 require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/../config/conexion.php';
+require __DIR__.'/../config/logs.php';
 
 $con = conectar();
 $con->set_charset("utf8mb4");
@@ -113,13 +114,16 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     // conectar imap
     $inbox = imap_open($mailbox, $imap_user, $imap_password);
     if (!$inbox) {
-        error_log("Error IMAP cuenta {$cuenta['id']}: " . imap_last_error());
+        $errorImap = imap_last_error();
+        error_log("Error IMAP cuenta {$cuenta['id']}: " . $errorImap);
+        registrarLog($con, 'imap', 'error', null, null, "Cuenta {$cuenta['id']}: " . $errorImap);
         continue;
     }
 
     // buscar emails desde fecha
     $emails = imap_search($inbox, 'SINCE "' . $fechaIMAP . '"');
     if (!$emails) {
+        registrarLog($con, 'imap', 'ignorado', null, null, "Cuenta {$cuenta['id']}: sin correos desde $fechaIMAP");
         imap_close($inbox);
         // guardar campañas procesadas aunque no haya emails
         foreach ($campanasUnicas as $campana) {
@@ -232,6 +236,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
             $estadoValue
         );
         $stmtInsert->execute();
+        registrarLog($con, 'imap', 'ok', $idCampanaAsignada, $contactoData['id'], 'Respuesta nueva: ' . $asunto);
 
         // sumar al contador de nuevos
         if (isset($campanasUnicas[$idCampanaAsignada])) {
