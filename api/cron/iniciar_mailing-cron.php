@@ -151,6 +151,17 @@ foreach($contactos as $contacto){
 // configurar phpmailer y empezar a enviar
 // ============================================
 $mail = new PHPMailer(true);
+// un correo que falla 3 veces queda como fallido (2) y la campaña sigue
+const MAX_INTENTOS = 3;
+
+function conectaSmtp($mail) {
+    try {
+        return $mail->smtpConnect();
+    } catch (Exception $e) {
+        return false;
+    }
+}
+
 $enviados = [];
 $errores = [];
 $isGmail = strpos($credenciales['smtp_host'],'gmail.com')!==false;
@@ -193,6 +204,16 @@ try{
         }catch(Exception $e){
             $errores[]=['email'=>$item['destinatario'],'error'=>$e->getMessage()];
             registrarLog($connec, 'envio', 'error', $idCampana, $item['id_contacto'], $item['destinatario'].': '.$e->getMessage());
+
+            // sin conexión el fallo no es del contacto: parar y seguir en la próxima pasada
+            if (!conectaSmtp($mail)) {
+                registrarLog($connec, 'envio', 'error', $idCampana, null, 'Sin conexión con el servidor de correo, el resto sigue pendiente');
+                break;
+            }
+            $stmtFallo = $connec->prepare("UPDATE enviados SET intentos = intentos + 1, estado = IF(intentos >= ?, 2, 0) WHERE id = ?");
+            $maxIntentos = MAX_INTENTOS;
+            $stmtFallo->bind_param("ii", $maxIntentos, $item['id_enviado']);
+            $stmtFallo->execute();
             error_log("Error enviando a {$item['destinatario']}: ".$e->getMessage());
         }
         // pausas entre envios

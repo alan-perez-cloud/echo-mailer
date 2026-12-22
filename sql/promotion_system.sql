@@ -108,7 +108,8 @@ CREATE TABLE `enviados` (
   `idioma` varchar(10) DEFAULT NULL,
   `nombre_contacto` varchar(255) DEFAULT NULL,
   `fecha_envio` timestamp NOT NULL DEFAULT current_timestamp(),
-  `estado` int(11) NOT NULL DEFAULT 0 COMMENT '0=programado, 1=enviado'
+  `estado` int(11) NOT NULL DEFAULT 0 COMMENT '0=programado, 1=enviado, 2=fallido',
+  `intentos` tinyint(3) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -124,26 +125,18 @@ CASE
   ) THEN 3
   ELSE 1
 END
-WHERE c.id = NEW.campaña_id AND c.activa <> 4
+WHERE c.id = NEW.campaña_id AND c.activa IN (1, 3)
 $$
 DELIMITER ;
 DELIMITER $$
-CREATE TRIGGER `trg_campana_estado_update` AFTER UPDATE ON `enviados` FOR EACH ROW BEGIN
-  DECLARE pendientes INT;
-
-  IF OLD.estado = 0 AND NEW.estado = 1 THEN
-    SELECT COUNT(*) INTO pendientes
-    FROM enviados
-    WHERE campaña_id = NEW.campaña_id
-      AND estado = 0;
-
-    IF pendientes = 0 THEN
-      UPDATE campañas
-      SET activa = 1
-      WHERE id = NEW.campaña_id;
-    END IF;
-  END IF;
-END
+CREATE TRIGGER `trg_campana_estado_update` AFTER UPDATE ON `enviados` FOR EACH ROW UPDATE campañas c
+SET c.activa = 1
+WHERE c.id = NEW.campaña_id AND c.activa = 3
+  AND OLD.estado = 0 AND NEW.estado <> 0
+  AND NOT EXISTS (
+    SELECT 1 FROM enviados e
+    WHERE e.campaña_id = NEW.campaña_id AND e.estado = 0
+  )
 $$
 DELIMITER ;
 
