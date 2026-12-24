@@ -420,6 +420,8 @@
 
   #app .mi-tabla th .form-check-label::after {
     content: "Seleccionar todos";
+    color: var(--tinta-echo);
+    white-space: nowrap;
     position: absolute;
     left: 52px;
     top: 50%;

@@ -261,6 +261,14 @@
 </div> -->
 
     <div class="la-tabla" v-if="mostrarTabla">
+      <!-- la lista es de un solo género: se dice una vez y queda fijo -->
+      <div class="genero-lista">
+        <span class="genero"
+          ><i class="fa-solid fa-music" aria-hidden="true"></i>
+          {{ showSelect ? selectedCamp?.music_genre : genre }}</span
+        >
+        <span>{{ datosFiltrados.length }} contactos</span>
+      </div>
       <div class="table-responsive cont-tabla">
         <table class="table mi-tabla">
           <thead>
@@ -284,7 +292,6 @@
               <th scope="col">Nom</th>
               <th scope="col">Pay</th>
               <th scope="col">Type de média</th>
-              <th scope="col">Genre</th>
               <th scope="col">Langue</th>
               <th scope="col" v-if="showSelect">Statut</th>
             </tr>
@@ -312,7 +319,6 @@
               <td class="nombre">{{ item.name }}</td>
               <td class="dato">{{ item.country }}</td>
               <td class="dato">{{ item.media_type }}</td>
-              <td class="dato">{{ item.music_genre }}</td>
               <td class="dato">{{ item.secondary_language }}</td>
               <td v-if="showSelect">
                 <div v-if="fueEnviado(item)" style="text-align: center">

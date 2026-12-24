@@ -409,3 +409,24 @@ body {
 #app .barra {
   background: var(--linea-echo);
 }
+
+/* género de la lista de contactos, siempre a la vista */
+.genero-lista {
+  position: sticky;
+  top: 52px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0 8px;
+  background: var(--fondo-echo);
+}
+
+.genero-lista .genero {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--dark-echo);
+  color: white;
+  font-weight: 600;
+}
