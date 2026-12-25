@@ -14,7 +14,9 @@ Para crearlo, copiar `api/bandeja/.env.example` como `.env` y poner los tokens r
 ## Contraseñas de correo (SMTP e IMAP)
 
 Están en la base de datos, tabla `email_accounts`, columna `password`.
-Se guardan en texto plano, así que un export con datos de esa tabla no debe subirse.
+Se guardan cifradas. La clave es `CLAVE_CUENTAS`, en `api/bandeja/.env`, y se crea sola al abrir Cuentas por primera vez.
+
+Conviene guardar una copia de ese `.env` en un lugar seguro: si la clave se pierde, hay que volver a escribir las contraseñas.
 
 Las leen los scripts de envío y el cron de IMAP.
 `api/config/credenciales.php` ya no devuelve esa columna.

@@ -47,10 +47,10 @@
             <!-- <a href="#" class="d-flex align-items-center text-white text-decoration-none">
               <i class="fas fa-user me-1"></i> <span>Login</span>
             </a> -->
-            <a href="#" class="d-flex flex-column align-items-center text-white text-decoration-none">
-            <i class="bi bi-person"></i>
-            <span>User</span>
-          </a>
+            <router-link to="/cuentas" class="d-flex flex-column align-items-center text-white text-decoration-none">
+              <i class="bi bi-envelope-at" aria-hidden="true"></i>
+              <span>Cuentas</span>
+            </router-link>
 
           </div>
 
@@ -85,7 +85,11 @@ const secciones = [
   { ruta: "/archivos", nombre: "Archivos", icono: "bi bi-folder2-open" },
 ]
 
-const seccion = computed(() => secciones.find((s) => s.ruta === $route.path))
+const seccion = computed(() =>
+  [...secciones, { ruta: '/cuentas', nombre: 'Cuentas', icono: 'bi bi-envelope-at' }].find(
+    (s) => s.ruta === $route.path,
+  ),
+)
 </script>
 
 <style scoped>

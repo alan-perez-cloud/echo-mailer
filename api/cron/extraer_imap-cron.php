@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/../config/cifrado.php';
 
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
@@ -51,7 +52,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     $imap_host       = $cuenta['imap_host'];
     $imap_port       = $cuenta['imap_port'];
     $imap_user       = $cuenta['email'];
-    $imap_password   = $cuenta['password'];
+    $imap_password   = descifrar($cuenta['password']);
     $imap_encryption = $cuenta['encryption'];
     $imap_folder     = "INBOX";
 

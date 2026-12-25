@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/cifrado.php';
 // Responde los mensajes con tarea asignada de una campaña. Lo usan el botón de la bandeja y el cron.
 
 require_once __DIR__ . '/adjuntos.php';
@@ -100,7 +101,7 @@ function enviarRespuestas($con, $id_campana, $id_mensaje = null) {
     $mail->Host       = $cred['smtp_host'];
     $mail->SMTPAuth   = true;
     $mail->Username   = $cred['email'];
-    $mail->Password   = $cred['password'];
+    $mail->Password   = descifrar($cred['password']);
     $mail->SMTPSecure = $cred['encryption'];
     $mail->Port       = $cred['smtp_port'];
     $mail->CharSet    = 'UTF-8';

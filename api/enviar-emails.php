@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/cifrado.php';
 require __DIR__ . '/vendor/autoload.php';
 require 'conexion.php';
 use PHPMailer\PHPMailer\PHPMailer;
@@ -38,7 +39,7 @@ if (!$row = $result->fetch_assoc()) {
 
 $sender_name = $row['sender_name'];
 $email_user  = $row['email'];
-$email_pass  = $row['password'];
+$email_pass  = descifrar($row['password']);
 $smtp_host   = $row['smtp_host'];
 $smtp_port   = $row['smtp_port'];
 $encryption  = $row['encryption'];

@@ -132,6 +132,7 @@
                 {{ cuenta.sender_name }}
               </option>
             </select>
+            <router-link to="/cuentas">Administrar cuentas de envío</router-link>
           </div>
 
           <div class="col-md-6 mb-3">

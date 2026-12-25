@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/cifrado.php';
 require __DIR__ . '/vendor/autoload.php';
 require 'conexion.php';
 use PHPMailer\PHPMailer\PHPMailer;
@@ -235,7 +236,7 @@ try {
     $mail->Host       = $credenciales['smtp_host'];
     $mail->SMTPAuth   = true;
     $mail->Username   = $credenciales['email'];
-    $mail->Password   = $credenciales['password'];
+    $mail->Password   = descifrar($credenciales['password']);
     $mail->SMTPSecure = $credenciales['encryption'];
     $mail->Port       = $credenciales['smtp_port'];
     $mail->CharSet    = 'UTF-8';
