@@ -26,7 +26,8 @@ $sql = "UPDATE bandejas_campaña
         SET estado = NULL,
             inc_audio = 0,
             inc_video = 0,
-            inc_ficha = 0
+            inc_ficha = 0,
+            respuesta_editada = NULL
         WHERE id_campaña = ? AND (estado IS NULL OR estado <> 1)";
 
 $stmt = $con->prepare($sql);

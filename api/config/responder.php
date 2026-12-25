@@ -28,6 +28,7 @@ function enviarRespuestas($con, $id_campana) {
                 b.inc_audio,
                 b.inc_video,
                 b.inc_ficha,
+                b.respuesta_editada,
                 r.prefijo,
                 r.respuesta,
                 r.despedida,
@@ -134,12 +135,13 @@ function enviarRespuestas($con, $id_campana) {
     ];
 }
 
-// Plantilla en el idioma del medio más los enlaces que pidió. Si falta algo no se envía incompleto.
+// Lo escrito en la bandeja o la plantilla en el idioma del medio, más los enlaces que pidió. Si falta algo no se envía incompleto.
 function armarRespuesta($fila) {
-    if (!$fila['respuesta']) {
+    if (!$fila['respuesta_editada'] && !$fila['respuesta']) {
         throw new Exception("Falta la plantilla de respuesta en {$fila['idioma']}");
     }
-    $mensaje = trim($fila['respuesta'] . ' ' . $fila['despedida']);
+    $mensaje = $fila['respuesta_editada']
+        ?: trim(trim($fila['respuesta']) . "\n\n" . trim((string) $fila['despedida']));
     foreach (['audio', 'video', 'ficha'] as $tipo) {
         if (!$fila["inc_$tipo"]) {
             continue;

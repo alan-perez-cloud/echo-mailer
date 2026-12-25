@@ -1,7 +1,6 @@
 /* Celular y tablet. Los colores salen de las variables de echo-style.css */
 
-.nav-movil,
-.campana-movil {
+.nav-movil {
   display: none;
 }
 
@@ -429,65 +428,6 @@
   }
 
   /* bandeja */
-  #app .campana-movil {
-    display: block;
-  }
-
-  #app .campana-movil label {
-    margin-bottom: 4px;
-    color: var(--tinta-echo);
-    font-weight: 600;
-  }
-
-  #app .columCards {
-    display: none !important;
-  }
-
-  #app .container-fluid > .row {
-    padding: 0;
-    box-sizing: border-box;
-  }
-
-  #app .container-bandeja {
-    max-height: none;
-    margin-top: 12px;
-  }
-
-  #app .div-filtros {
-    position: static;
-    margin-bottom: 8px;
-    padding: 8px;
-  }
-
-  #app .filtros {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  #app .filtros .btn {
-    flex: none;
-    min-height: 44px;
-    margin: 0;
-    padding: 8px 16px;
-  }
-
-  #app .filtros > .ms-auto {
-    order: -1;
-    flex: 0 0 150px;
-    margin: 0 !important;
-  }
-
-  #app .div-bandeja,
-  #app .div-bandeja .scroll-echo {
-    height: auto;
-    max-height: none;
-  }
-
-  #app .mensaje-bandeja {
-    -webkit-line-clamp: 3;
-  }
-
   #app .debug-toggle {
     top: 8px;
     right: 12px;
@@ -499,16 +439,6 @@
   }
 
   #app .menu-debug .btn {
-    min-height: 44px;
-  }
-
-  #app .div-toggle {
-    flex: 1 1 100%;
-    gap: 8px;
-    padding: 4px;
-  }
-
-  #app .btn-link .btn {
     min-height: 44px;
   }
 

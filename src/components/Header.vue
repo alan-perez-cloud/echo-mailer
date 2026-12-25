@@ -10,6 +10,11 @@
     </div>
         </router-link>
 
+        <!-- en celular, dice en qué sección estamos -->
+        <span v-if="seccion" class="seccion-actual">
+          <i :class="seccion.icono" aria-hidden="true"></i>{{ seccion.nombre }}
+        </span>
+
         <button
           class="navbar-toggler"
           type="button"
@@ -27,39 +32,12 @@
             <!-- MENÚ -->
              
           <ul class="navbar-nav mx-auto mb-2 mb-lg-0">
-            <li class="nav-item echoLi">
+            <li v-for="s in secciones" :key="s.ruta" class="nav-item echoLi">
               <router-link
                 class="nav-link"
-                :class="{ active: $route.path === '/enviador-alterno' }"
-                to="/enviador-alterno"
-              ><i class="fa-solid fa-house"></i> Inicio</router-link>
-            </li>
-
-            <li class="nav-item echoLi">
-              <router-link
-                class="nav-link"
-                :class="{ active: $route.path === '/bandeja' }"
-                to="/bandeja"
-              ><i class="fa-solid fa-inbox"></i> Bandeja</router-link>
-            </li>
-
-            <li class="nav-item echoLi">
-              <router-link 
-              class="nav-link"
-                :class="{ active: $route.path === '/campanas' }"
-                to="/campanas"
-              >
-              <i class="fa-solid fa-bullhorn"></i> Campañas</router-link>
-            </li>
-
-
-            <li class="nav-item echoLi">
-              <router-link
-              class="nav-link"
-                :class="{ active: $route.path === '/archivos' }"
-                to="/archivos" 
-              >
-              <i class="fa-solid fa-folder-closed"></i> Archivos</router-link>
+                :class="{ active: $route.path === s.ruta }"
+                :to="s.ruta"
+              ><i :class="s.icono" aria-hidden="true"></i> {{ s.nombre }}</router-link>
             </li>
           </ul>
 
@@ -70,7 +48,7 @@
               <i class="fas fa-user me-1"></i> <span>Login</span>
             </a> -->
             <a href="#" class="d-flex flex-column align-items-center text-white text-decoration-none">
-            <i class="fa-regular fa-user"></i>
+            <i class="bi bi-person"></i>
             <span>User</span>
           </a>
 
@@ -96,15 +74,18 @@
 
 
 <script setup>
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 const $route = useRoute()
 
 const secciones = [
-  { ruta: "/enviador-alterno", nombre: "Crear", icono: "fa-solid fa-plus" },
-  { ruta: "/bandeja", nombre: "Bandeja", icono: "fa-solid fa-inbox" },
-  { ruta: "/campanas", nombre: "Campañas", icono: "fa-solid fa-bullhorn" },
-  { ruta: "/archivos", nombre: "Archivos", icono: "fa-solid fa-folder-closed" },
+  { ruta: "/enviador-alterno", nombre: "Crear", icono: "bi bi-plus-lg" },
+  { ruta: "/bandeja", nombre: "Bandeja", icono: "bi bi-inbox" },
+  { ruta: "/campanas", nombre: "Campañas", icono: "bi bi-megaphone" },
+  { ruta: "/archivos", nombre: "Archivos", icono: "bi bi-folder2-open" },
 ]
+
+const seccion = computed(() => secciones.find((s) => s.ruta === $route.path))
 </script>
 
 <style scoped>
@@ -187,4 +168,26 @@ nav.navbar {
             0%, 100% { transform: translateZ(0) rotateY(0deg); opacity: 1; }
             50% { transform: translateZ(-10px) rotateY(5deg); opacity: 0.8; }
         }
+
+.seccion-actual {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .seccion-actual {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-right: auto;
+    padding-left: 12px;
+    border-left: 1px solid rgba(255, 255, 255, 0.35);
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .seccion-actual i {
+    color: var(--accion-echo);
+  }
+}
 </style>

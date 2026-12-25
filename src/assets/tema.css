@@ -305,14 +305,6 @@ body {
   border-top: 1px solid var(--linea-echo);
 }
 
-#app .modal-footer .form-check-label {
-  color: var(--tinta-echo) !important;
-}
-
-#app .div-toggle {
-  box-shadow: none;
-}
-
 /* bandeja */
 #app .card-btn {
   border-left: 4px solid var(--linea-echo);
@@ -338,15 +330,6 @@ body {
 #app .card-btn .name-type {
   color: var(--medium-echo) !important;
   text-shadow: none;
-}
-
-#app .card-message h6 {
-  color: var(--tinta-echo);
-  font-weight: 700;
-}
-
-#app .div-bandeja .list-group-item {
-  border-bottom: 1px solid var(--linea-echo) !important;
 }
 
 #app .debug-toggle {

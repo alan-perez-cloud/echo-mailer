@@ -54,7 +54,8 @@ CREATE TABLE `bandejas_campaña` (
   `estado` tinyint(4) DEFAULT NULL,
   `inc_audio` tinyint(1) DEFAULT 0,
   `inc_video` tinyint(1) DEFAULT 0,
-  `inc_ficha` tinyint(1) DEFAULT 0
+  `inc_ficha` tinyint(1) DEFAULT 0,
+  `respuesta_editada` text DEFAULT NULL COMMENT 'Vacío: se usa la plantilla'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

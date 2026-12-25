@@ -1,39 +1,32 @@
 <template>
   <div class="debug-toggle" @click="toggleDebugMenu">
-    <i class="fas fa-cog"></i>
+    <i class="bi bi-gear-fill"></i>
   </div>
 
   <div class="menu-debug" :class="{ show: showDebugMenu }">
     <button class="btn" @click="cargarEmails" :disabled="!campaniaActiva">
-      <i class="fas fa-download"></i> Cargar emails
+      <i class="bi bi-download"></i> Cargar emails
     </button>
-
-    <div v-if="campaniaActiva && ultimaActualizacion" class="ultima-act">
-      <i class="fas fa-clock"></i>
-      <span>{{ ultimaActualizacionFormato }}</span>
-    </div>
 
     <button class="btn" @click="iaUpdate()">
-      <i class="fas fa-wand-magic-sparkles"></i> Análisis IA
+      <i class="bi bi-magic"></i> Análisis IA
     </button>
     <button class="btn" @click="responder()">
-      <i class="fas fa-share"></i> Responder todos
+      <i class="bi bi-reply-all"></i> Responder todos
     </button>
     <button class="btn" @click="resetEstado()">
-      <i class="fas fa-trash-alt"></i> Limpiar Estado
+      <i class="bi bi-trash3"></i> Limpiar Estado
     </button>
   </div>
 
-  <div class="container-fluid mt-4">
-    <div class="row">
-      <!-- menu lateral -->
-      <div class="col-md-3">
-        <!-- en celular, la campaña se elige en una lista -->
-        <div class="campana-movil">
-          <label for="campanaMovil">Campaña</label>
+  <div class="bandeja">
+    <!-- campaña, buscador, filtros y lista -->
+    <section class="lista">
+      <div class="cabecera">
+        <div>
           <select
-            id="campanaMovil"
-            class="form-select"
+            class="form-select campana"
+            aria-label="Campaña"
             :value="campaniaActiva"
             @change="abrirBandeja($event.target.value)"
           >
@@ -46,300 +39,90 @@
               {{ c.nombre_lanzamiento }}, {{ c.artista }}
             </option>
           </select>
+          <small v-if="ultimaRevision">Revisada {{ ultimaRevision }}</small>
         </div>
 
-        <div class="d-flex flex-column gap-2 columCards">
-          <template v-for="c in campañasEnviadas" :key="c.id">
-            <div
-              class="card w-100 card-btn"
-              :class="{ 'card-active': campaniaActiva === c.id }"
-              v-if="c.activa !== '2'"
-              @click="abrirBandeja(c.id)"
-            >
-              <div class="card-body ca-ctb">
-                <h5 class="card-title">{{ c.nombre_lanzamiento }}</h5>
-                <p class="card-text">
-                  <small class="text-body-secondary name-type"
-                    >{{ c.artista }} - {{ c.tipo_de_lanzamiento }}
-                    <br />
-                    Ult - Act {{ tiempoRelativo(c.ultima_actualizacion_imap) }}
-                  </small>
-                </p>
-              </div>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <!-- contenido principal -->
-      <div class="col-md-9 container-bandeja">
-        <!-- filtros fijos -->
-        <div class="div-filtros">
-          <div class="d-flex gap-1 filtros align-items-center">
-            <button
-              class="btn btn-echo"
-              :class="{ 'btn-bande': filtroActivo === 'todos' }"
-              @click="filtroActivo = 'todos'"
-            >
-              Todos
-            </button>
-            <button
-              class="btn btn-echo"
-              :class="{ 'btn-bande': filtroActivo === 'revision' }"
-              @click="filtroActivo = 'revision'"
-            >
-              Revisión
-            </button>
-            <button
-              class="btn btn-echo"
-              :class="{ 'btn-bande': filtroActivo === 'programados' }"
-              @click="filtroActivo = 'programados'"
-            >
-              Programados
-            </button>
-            <button
-              class="btn btn-echo"
-              :class="{ 'btn-bande': filtroActivo === 'respondidos' }"
-              @click="filtroActivo = 'respondidos'"
-            >
-              Respondidos
-            </button>
-            <button
-              class="btn btn-echo"
-              :class="{ 'btn-bande': filtroActivo === 'pendientes' }"
-              @click="filtroActivo = 'pendientes'"
-            >
-              Pendientes
-            </button>
-            <div class="ms-auto">
-              <input
-                type="text"
-                class="form-control form-control-sm searcher-echo"
-                placeholder="Buscar..."
-              />
-            </div>
-          </div>
+        <div class="buscador">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input
+            v-model="busqueda"
+            type="search"
+            class="form-control"
+            aria-label="Buscar en la bandeja"
+            placeholder="Buscar radio, asunto o texto"
+          />
         </div>
 
-        <!-- bandeja -->
-        <div class="card div-bandeja">
-          <div class="card-body p-0">
-            <!-- MOSTRAR ANIMACIÓN CUANDO ESTÁ CARGANDO -->
-            <LoadingEmails v-if="isLoadingEmails" />
-
-            <!-- mostrar emails -->
-            <div v-else class="list-group list-group-flush scroll-echo">
-              <div
-                v-for="mensaje in mensajesFiltrados"
-                :key="mensaje.id"
-                class="list-group-item d-flex justify-content-between align-items-start py-3 card-message"
-              >
-                <div
-                  class="d-flex w-100 div-inbox div_msg"
-                  @click="abrirMensaje(mensaje)"
-                >
-                  <div class="flex-grow-1">
-                    <div
-                      class="d-flex justify-content-between align-items-start mb-1"
-                    >
-                      <h6 class="mb-0">{{ mensaje.nombre }}</h6>
-                      <small class="text-muted text-fecha">{{
-                        tiempoRelativo(mensaje.fecha)
-                      }}</small>
-                    </div>
-                    <p class="mb-1 fw-bold custom-dark">{{ mensaje.asunto }}</p>
-                    <p
-                      class="mb-0 text-muted custom-muted mensaje-bandeja"
-                    >
-                      {{ mensaje.mensaje }}
-                    </p>
-                    <div
-                      class="d-flex justify-content-between align-items-center mt-2"
-                    >
-                      <small class="text custom-dark">{{
-                        mensaje.idioma
-                      }}</small>
-
-                      <span
-                        v-if="mensaje.estado === null"
-                        class="badge estado pendiente"
-                      >
-                        <i class="fas fa-hourglass-half me-1"></i> PENDIENTE
-                      </span>
-
-                      <span
-                        v-else-if="mensaje.estado === 0"
-                        class="badge estado programado"
-                      >
-                        <i class="fas fa-clock me-1"></i> PROGRAMADO
-                      </span>
-
-                      <span
-                        v-else-if="mensaje.estado === 1"
-                        class="badge estado respondido"
-                      >
-                        <i class="fas fa-reply me-1"></i> RESPONDIDO
-                      </span>
-
-                      <span
-                        v-else-if="mensaje.estado === 2"
-                        class="badge estado requiere-revision"
-                      >
-                        <i class="fas fa-search me-1"></i> REQUIERE REVISIÓN
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <!-- mensaje cuando no hay email y esta cargando -->
-              <div
-                v-if="mensajesRecibidos.length === 0"
-                class="text-center p-5 text-muted bandeja-vacia"
-              >
-                <i class="fas fa-inbox fa-3x mb-3 inbox-icon"></i>
-                <h5>Selecciona una campaña</h5>
-                <p>
-                  Elige una campaña del menú lateral para ver los emails
-                  recibidos
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- modal para detalle del mensaje -->
-  <div
-    class="modal fade inbox"
-    id="mensajeProg"
-    tabindex="-1"
-    aria-labelledby="mensajeProgLabel"
-    aria-hidden="true"
-  >
-    <div
-      class="modal-dialog modal-dialog-centered modal-lg"
-      style="max-height: 90vh; display: flex; flex-direction: column"
-    >
-      <div
-        class="modal-content modal-content-echo"
-        style="display: flex; flex-direction: column; max-height: 100%"
-      >
-        <!-- header buttons -->
-        <div class="modal-header" style="flex-shrink: 0">
-          <div>
-            <h5 class="modal-title" id="mensajeProgLabel">
-              Asunto: {{ mensajeSeleccionado?.asunto || "" }}
-            </h5>
-            <div class="">De: {{ mensajeSeleccionado?.nombre || "" }}</div>
-          </div>
+        <div class="filtros-estado">
           <button
+            v-for="f in filtros"
+            :key="f.clave"
             type="button"
-            class="btn-close"
-            data-bs-dismiss="modal"
-            aria-label="Close"
-          ></button>
-        </div>
-
-        <!-- contenido -->
-        <div class="scroll-echo" style="flex: 1; overflow-y: auto">
-          <div class="modal-body">
-            <div v-if="mensajeSeleccionado">
-              <hr />
-              <div class="mb-3">
-                <strong>Mensaje:</strong>
-                <div
-                  class="mt-2 p-3 bg-light rounded"
-                  style="white-space: pre-line"
-                >{{ mensajeSeleccionado.mensaje }}</div>
-              </div>
-            </div>
-            <div v-else>
-              <p class="text-center text-muted">
-                Cargando información del mensaje...
-              </p>
-            </div>
-          </div>
-
-          <!-- Vista previa del mensaje completo -->
-          <div v-if="programando" class="respuesta p-3 border-top">
-            <div class="mb-3">
-              <label class="form-label fw-bold"
-                >Vista previa del mensaje:</label
-              >
-              <div class="mensaje-preview p-3 bg-light rounded border">
-                <!-- Asunto -->
-                <div class="mb-3">
-                  <strong>Asunto:</strong> {{ asuntoRespuesta || "Sin asunto" }}
-                </div>
-                <hr />
-                <!-- Mensaje con enlaces integrados -->
-                <div
-                  style="white-space: pre-wrap"
-                  v-html="mensajeCompleto"
-                ></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- FOOTER FIJO -->
-        <div class="modal-footer" style="flex-shrink: 0">
-          <div class="d-flex me-auto div-toggle">
-            <div class="form-check form-switch">
-              <input
-                class="form-check-input"
-                type="checkbox"
-                v-model="programando"
-                id="checkNativeSwitch"
-                switch
-              />
-              <label class="form-check-label" for="checkNativeSwitch">
-                Programar
-              </label>
-            </div>
-
-            <div class="btn-link">
-              <button
-                class="btn btn-eclose"
-                :disabled="!programando"
-                @click="insertarArchivo('audio')"
-              >
-                Audio
-              </button>
-              <button
-                class="btn btn-eclose"
-                :disabled="!programando"
-                @click="insertarArchivo('ficha')"
-              >
-                Rider
-              </button>
-              <button
-                class="btn btn-eclose"
-                :disabled="!programando"
-                @click="insertarArchivo('video')"
-              >
-                Vídeo
-              </button>
-            </div>
-          </div>
-
-          <button type="button" class="btn btn-eclose" data-bs-dismiss="modal">
-            Cerrar
-          </button>
-          <button
-            type="button"
-            class="btn btn-econf"
-            v-if="mensajeSeleccionado"
-            @click="enviarRespuesta"
+            :class="f.clave"
+            :aria-pressed="filtroActivo === f.clave"
+            @click="filtroActivo = f.clave"
           >
-            {{ programando ? "Programar" : "Revisión manual" }}
+            <span><i aria-hidden="true" class="bi" :class="f.icono"></i> {{ f.total }}</span>
+            {{ f.nombre }}
           </button>
         </div>
       </div>
-    </div>
+
+      <LoadingEmails v-if="isLoadingEmails" />
+
+      <div v-else class="mensajes">
+        <button
+          v-for="mensaje in mensajesFiltrados"
+          :key="mensaje.id"
+          type="button"
+          class="card-message"
+          :class="{ abierto: mensaje.id === mensajeSeleccionado?.id }"
+          @click="abrirMensaje(mensaje)"
+        >
+          <span class="linea">
+            <Bandera :idioma="mensaje.idioma" />
+            <strong>{{ mensaje.nombre }}</strong>
+            <small>{{ tiempoRelativo(mensaje.fecha) }}</small>
+          </span>
+          <span class="asunto">{{ mensaje.asunto }}</span>
+          <span class="extracto">{{ mensaje.mensaje }}</span>
+          <span class="estado" :class="estadoDe(mensaje).clase">
+            <i aria-hidden="true" class="bi" :class="estadoDe(mensaje).icono"></i>
+            {{ estadoDe(mensaje).nombre }}
+          </span>
+        </button>
+
+        <p v-if="!mensajesFiltrados.length" class="vacio">
+          <i class="bi bi-inbox" aria-hidden="true"></i>
+          {{
+            !campaniaActiva
+              ? "Elige una campaña para ver los mensajes recibidos."
+              : mensajesRecibidos.length
+                ? "Ningún mensaje coincide."
+                : "Todavía no hay respuestas en esta campaña."
+          }}
+        </p>
+      </div>
+    </section>
+
+    <!-- en computador queda al lado; en celular ocupa la pantalla -->
+    <MensajeBandeja
+      v-if="mensajeSeleccionado && (esPC || vista)"
+      class="panel-detalle"
+      :mensaje="mensajeSeleccionado"
+      :fecha="tiempoRelativo(mensajeSeleccionado.fecha)"
+      :plantilla="plantillaDe(mensajeSeleccionado)"
+      :archivos="archivosDe(mensajeSeleccionado)"
+      :respondiendo="respondiendo"
+      :guardando="guardando"
+      @volver="router.back()"
+      @responder="responderMensaje"
+      @guardar="guardarRespuesta"
+    />
+    <p v-else class="panel-detalle vacio">
+      <i class="bi bi-envelope-open" aria-hidden="true"></i>
+      Elige un mensaje para leerlo y responder.
+    </p>
   </div>
 
   <!-- modal confirmacion analizar con ia -->
@@ -586,8 +369,12 @@
 
 <script setup>
 import { API } from "@/api";
-import { ref, onMounted, watch, nextTick, computed } from "vue";
+import { ref, onMounted, onUnmounted, computed } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import Bandera from "./Bandera.vue";
 import LoadingEmails from "./LoadingEmails.vue";
+import MensajeBandeja from "./MensajeBandeja.vue";
+import { codigoIdioma } from "@/idiomas";
 
 const campañasEnviadas = ref([]);
 const mensajesRecibidos = ref([]);
@@ -601,45 +388,53 @@ const textoOverlay = ref("");
 
 const filtroActivo = ref("todos");
 
-// Computed para filtrar mensajes según el estado
-const mensajesFiltrados = computed(() => {
-  console.log("🔍 Filtro activo:", filtroActivo.value);
-  console.log("📧 Total mensajes:", mensajesRecibidos.value.length);
-  console.log(
-    "📊 Estados de mensajes:",
-    mensajesRecibidos.value.map((m) => ({
-      nombre: m.nombre,
-      estado: m.estado,
-      tipo: typeof m.estado,
-    })),
-  );
+const busqueda = ref("");
 
-  if (filtroActivo.value === "todos") {
-    console.log("✅ Mostrando todos");
-    return mensajesRecibidos.value;
-  }
-  if (filtroActivo.value === "revision") {
-    const filtrados = mensajesRecibidos.value.filter((m) => m.estado === 2);
-    console.log("🔎 Filtrados revision (estado === 2):", filtrados.length);
-    return filtrados;
-  }
-  if (filtroActivo.value === "programados") {
-    const filtrados = mensajesRecibidos.value.filter((m) => m.estado === 0);
-    console.log("⏰ Filtrados programados (estado === 0):", filtrados.length);
-    return filtrados;
-  }
-  if (filtroActivo.value === "respondidos") {
-    const filtrados = mensajesRecibidos.value.filter((m) => m.estado === 1);
-    console.log("✉️ Filtrados respondidos (estado === 1):", filtrados.length);
-    return filtrados;
-  }
-  if (filtroActivo.value === "pendientes") {
-    const filtrados = mensajesRecibidos.value.filter((m) => m.estado === null);
-    console.log("⏳ Filtrados pendientes (estado === null):", filtrados.length);
-    return filtrados;
-  }
-  console.log("⚠️ Sin filtro aplicado");
-  return mensajesRecibidos.value;
+// null: sin analizar, 0: respuesta programada, 1: respondido, 2: revisión manual
+const enFiltro = {
+  todos: () => true,
+  revision: (m) => m.estado === 2,
+  espera: (m) => m.estado === 0 || m.estado === null,
+  respondidos: (m) => m.estado === 1,
+};
+
+const filtros = computed(() =>
+  [
+    { clave: "todos", nombre: "Todos", icono: "bi-inbox" },
+    { clave: "revision", nombre: "Revisión", icono: "bi-search" },
+    { clave: "espera", nombre: "En espera", icono: "bi-clock" },
+    { clave: "respondidos", nombre: "Respondidos", icono: "bi-check2-all" },
+  ].map((f) => ({
+    ...f,
+    total: mensajesRecibidos.value.filter(enFiltro[f.clave]).length,
+  })),
+);
+
+const estadoDe = (m) =>
+  ({
+    0: { nombre: "En espera", icono: "bi-clock", clase: "programado" },
+    1: { nombre: "Respondido", icono: "bi-check2-all", clase: "respondido" },
+    2: { nombre: "Revisión", icono: "bi-search", clase: "requiere-revision" },
+  })[m.estado] || {
+    nombre: "Sin analizar",
+    icono: "bi-hourglass-split",
+    clase: "pendiente",
+  };
+
+// sin tildes ni mayúsculas
+const simple = (t) =>
+  (t || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+const mensajesFiltrados = computed(() => {
+  const buscado = simple(busqueda.value.trim());
+  return mensajesRecibidos.value.filter(
+    (m) =>
+      enFiltro[filtroActivo.value](m) &&
+      simple(`${m.nombre} ${m.asunto} ${m.mensaje}`).includes(buscado),
+  );
 });
 
 // Funciones helper
@@ -652,160 +447,46 @@ const ocultarOverlay = () => {
   mostrandoOverlay.value = false;
 };
 
-const idiomaMap = {
-  French: "fr",
-  Spanish: "esp",
-  English: "en",
-  Korean: "ko",
-  Russian: "ru",
-  Ukrainian: "uk",
-  Japanese: "jp",
-};
+// en celular, leer y responder son pasos del historial: el botón atrás del teléfono vuelve
+const route = useRoute();
+const router = useRouter();
+const vista = computed(() => route.query.ver);
 
-const programando = ref(false);
-const asuntoRespuesta = ref("");
-const mensajeRespuesta = ref("");
-const despedidaRespuesta = ref("");
+const pantallaPC = window.matchMedia("(min-width: 992px)");
+const esPC = ref(pantallaPC.matches);
+const alCambiarPantalla = (e) => (esPC.value = e.matches);
+onMounted(() => pantallaPC.addEventListener("change", alCambiarPantalla));
+onUnmounted(() => pantallaPC.removeEventListener("change", alCambiarPantalla));
 
-const enlacesActivos = ref({
-  audio: false,
-  video: false,
-  ficha: false,
-});
+const respondiendoPC = ref(false);
+const respondiendo = computed(() =>
+  esPC.value ? respondiendoPC.value : vista.value === "responder",
+);
+const guardando = ref(false);
 
-const archivosSeleccionados = ref({
-  id_respuesta: null,
-  audio: 0,
-  video: 0,
-  ficha: 0,
-});
+const plantillaDe = (m) =>
+  respuestas_plantillas.value.find((p) => p.idioma === codigoIdioma(m.idioma));
 
-const mensajeCompleto = computed(() => {
-  let mensaje = mensajeRespuesta.value || "";
-
-  const enlaces = [];
-
-  if (enlacesActivos.value.audio && obtenerArchivos("audio")) {
-    enlaces.push(
-      `<a href="${obtenerArchivos("audio").url}" target="_blank">${
-        obtenerArchivos("audio").url
-      }</a>`,
-    );
-  }
-
-  if (enlacesActivos.value.video && obtenerArchivos("video")) {
-    enlaces.push(
-      `<a href="${obtenerArchivos("video").url}" target="_blank">${
-        obtenerArchivos("video").url
-      }</a>`,
-    );
-  }
-
-  if (enlacesActivos.value.ficha && obtenerArchivos("ficha")) {
-    enlaces.push(
-      `<a href="${obtenerArchivos("ficha").url}" target="_blank">${
-        obtenerArchivos("ficha").url
-      }</a>`,
-    );
-  }
-
-  if (enlaces.length > 0) {
-    mensaje += "\n\n" + enlaces.join("\n");
-  }
-
-  return mensaje;
-});
-
-const obtenerArchivos = (tipo) => {
-  if (!mensajeSeleccionado.value || !campaniaActiva.value) return null;
-
-  let archivosFiltrados = archivos.value.filter(
-    (archivo) =>
-      archivo.campaña_id === campaniaActiva.value.toString() &&
-      archivo.tipo === tipo,
+const archivosDe = (m) => {
+  const deCampana = archivos.value.filter(
+    (a) => String(a.campaña_id) === String(campaniaActiva.value),
   );
-
-  if (tipo === "ficha" && mensajeSeleccionado.value.idioma) {
-    const idiomaCodigo =
-      idiomaMap[mensajeSeleccionado.value.idioma] ||
-      mensajeSeleccionado.value.idioma;
-    archivosFiltrados = archivosFiltrados.filter(
-      (archivo) => archivo.idioma === idiomaCodigo,
-    );
-  }
-
-  return archivosFiltrados.length > 0 ? archivosFiltrados[0] : null;
+  return {
+    audio: deCampana.find((a) => a.tipo === "audio"),
+    video: deCampana.find((a) => a.tipo === "video"),
+    ficha: deCampana.find(
+      (a) => a.tipo === "ficha" && a.idioma === codigoIdioma(m.idioma),
+    ),
+  };
 };
 
-const insertarArchivo = (tipo) => {
-  enlacesActivos.value[tipo] = !enlacesActivos.value[tipo];
-
-  const archivo = obtenerArchivos(tipo);
-  if (enlacesActivos.value[tipo] && !archivo) {
-    console.warn(
-      `No se encontró archivo de tipo ${tipo} para esta campaña/idioma`,
-    );
-    enlacesActivos.value[tipo] = false;
-    archivosSeleccionados.value[tipo] = 0;
-    return;
-  }
-
-  archivosSeleccionados.value[tipo] = enlacesActivos.value[tipo] ? 1 : 0;
-
-  console.log(
-    `${tipo} ${enlacesActivos.value[tipo] ? "activado" : "desactivado"}`,
+const ultimaRevision = computed(() => {
+  const c = campañasEnviadas.value.find(
+    (x) => String(x.id) === String(campaniaActiva.value),
   );
-  console.log("Objeto para DB:", archivosSeleccionados.value);
-};
-
-watch(mensajeSeleccionado, (nuevoMensaje) => {
-  enlacesActivos.value = {
-    audio: false,
-    video: false,
-    ficha: false,
-  };
-
-  archivosSeleccionados.value = {
-    id_respuesta: nuevoMensaje.id,
-    audio: 0,
-    video: 0,
-    ficha: 0,
-  };
-
-  if (nuevoMensaje) {
-    if (nuevoMensaje.estado === 0) {
-      programando.value = true;
-
-      enlacesActivos.value.audio = nuevoMensaje.inc_audio == 1;
-      enlacesActivos.value.video = nuevoMensaje.inc_video == 1;
-      enlacesActivos.value.ficha = nuevoMensaje.inc_ficha == 1;
-
-      archivosSeleccionados.value.audio = nuevoMensaje.inc_audio || 0;
-      archivosSeleccionados.value.video = nuevoMensaje.inc_video || 0;
-      archivosSeleccionados.value.ficha = nuevoMensaje.inc_ficha || 0;
-    } else {
-      programando.value = false;
-    }
-
-    if (nuevoMensaje.idioma) {
-      const idiomaCodigo =
-        idiomaMap[nuevoMensaje.idioma] || nuevoMensaje.idioma;
-
-      const plantilla = respuestas_plantillas.value.find(
-        (p) => p.idioma === idiomaCodigo,
-      );
-
-      if (plantilla) {
-        asuntoRespuesta.value = `${plantilla.prefijo} ${nuevoMensaje.asunto}`;
-        mensajeRespuesta.value = `${plantilla.respuesta || ""}\n\n${
-          plantilla.despedida || ""
-        }`;
-        despedidaRespuesta.value = plantilla.despedida || "";
-      } else {
-        asuntoRespuesta.value = nuevoMensaje.asunto || "";
-      }
-    }
-  }
+  return c?.ultima_actualizacion_imap
+    ? tiempoRelativo(c.ultima_actualizacion_imap)
+    : "";
 });
 
 import dayjs from "dayjs";
@@ -1003,6 +684,7 @@ const abrirBandeja = (id) => {
   const campana = campañasEnviadas.value.find((c) => c.id === id.toString());
 
   mensajesRecibidos.value = [];
+  mensajeSeleccionado.value = null;
 
   fetch(`${API}/bandeja/tabla_bandeja.php`, {
     method: "POST",
@@ -1029,87 +711,40 @@ const abrirBandeja = (id) => {
 };
 
 const abrirMensaje = (mensaje) => {
-  console.log("Abrir mensaje:", mensaje);
-
   mensajeSeleccionado.value = mensaje;
-
-  const modalElement = document.getElementById("mensajeProg");
-  if (modalElement) {
-    const modalMsg = new bootstrap.Modal(modalElement);
-    modalMsg.show();
-  }
+  respondiendoPC.value = mensaje.estado !== 1;
+  if (!esPC.value) router.push({ query: { ver: "mensaje" } });
 };
 
-const enviarRespuesta = () => {
-  const payload = programando.value
-    ? {
-        id_respuesta: mensajeSeleccionado.value.id,
-        estado: 0,
-        audio: archivosSeleccionados.value.audio,
-        video: archivosSeleccionados.value.video,
-        ficha: archivosSeleccionados.value.ficha,
-      }
-    : {
-        id_respuesta: mensajeSeleccionado.value.id,
-        estado: 2,
-        audio: 0,
-        video: 0,
-        ficha: 0,
-      };
+const responderMensaje = () => {
+  respondiendoPC.value = true;
+  if (!esPC.value) router.push({ query: { ver: "responder" } });
+};
 
+const guardarRespuesta = (datos) => {
+  guardando.value = true;
   fetch(`${API}/bandeja/update_bandeja.php`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(datos),
   })
     .then((res) => res.json())
     .then((data) => {
-      if (data.ok) {
-        mostrarToast(
-          programando.value
-            ? "Respuesta programada correctamente ✓"
-            : "Marcado para revisión manual ✓",
-        );
-        const modal = bootstrap.Modal.getInstance(
-          document.getElementById("mensajeProg"),
-        );
-        modal.hide();
-        abrirBandeja(campaniaActiva.value);
-      } else {
+      if (!data.ok) {
         mostrarToastError("Error: " + (data.error || "No se pudo actualizar"));
+        return;
       }
+      mostrarToast(
+        datos.estado === 0
+          ? "Respuesta programada ✓"
+          : "Marcado para revisión manual ✓",
+      );
+      if (!esPC.value) router.go(vista.value === "responder" ? -2 : -1);
+      abrirBandeja(campaniaActiva.value);
     })
-    .catch(() => mostrarToastError("Error de conexión"));
+    .catch(() => mostrarToastError("No se pudo guardar la respuesta"))
+    .finally(() => (guardando.value = false));
 };
-
-// const marcarRevision = () => {
-//   programando.value = false;
-//   fetch(`${API}/bandeja/update_bandeja.php`, {
-//     method: "POST",
-//     headers: { "Content-Type": "application/json" },
-//     body: JSON.stringify({
-//       id_respuesta: mensajeSeleccionado.value.id,
-//       estado: 2,
-//       audio: 0,
-//       video: 0,
-//       ficha: 0,
-//     }),
-//   })
-//     .then((res) => res.json())
-//     .then((data) => {
-//       if (data.ok) {
-//         mostrarToast("Marcado para revisión manual ✓");
-//         const modal = bootstrap.Modal.getInstance(
-//           document.getElementById("mensajeProg"),
-//         );
-//         modal.hide();
-//         abrirBandeja(campaniaActiva.value);
-//       } else {
-//         mostrarToastError("Error: " + (data.error || "No se pudo actualizar"));
-//       }
-//     })
-//     .catch(() => mostrarToastError("Error de conexión"));
-// };
 
 /* toggle menu debug */
 const showDebugMenu = ref(false);
@@ -1152,152 +787,217 @@ function mostrarToastError(mensaje) {
 <style scoped>
 @import "../assets/echo-style.css";
 
-.card-active {
-  background: var(--dark-echo) !important;
-  border-left: 10px solid var(--medium-echo) !important;
-  transform: translateY(-2px);
-  box-shadow:
-    0 4px 15px rgba(0, 0, 0, 0.2),
-    0 0 10px var(--medium-echo),
-    inset 0 0 20px rgba(255, 255, 255, 0.1) !important;
+.bandeja {
+  display: grid;
+  grid-template-columns: minmax(380px, 36%) 1fr;
+  height: calc(100dvh - 96px);
+  border: 1px solid var(--linea-echo);
+  border-radius: 12px;
+  overflow: hidden;
+  background: white;
 }
 
-.card-active .card-title {
-  color: var(--light-echo) !important;
+.lista {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--linea-echo);
+}
+
+.panel-detalle {
+  min-height: 0;
+}
+
+.cabecera {
+  display: grid;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--fondo-echo);
+}
+
+.cabecera small {
+  color: var(--medium-echo);
+}
+
+.campana {
+  min-height: 46px;
   font-weight: 600;
 }
 
-.card-active .name-type {
-  color: var(--bright-echo) !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-.card-active:hover {
-  background: var(--dark-echo) !important;
-  transform: translateY(-2px);
-  border-left: 10px solid var(--medium-echo) !important;
-  box-shadow:
-    0 6px 20px rgba(0, 0, 0, 0.3),
-    0 0 15px var(--medium-echo),
-    inset 0 0 25px rgba(255, 255, 255, 0.15) !important;
-}
-
-.card-btn {
-  background: linear-gradient(120deg, var(--bright-echo), var(--light-echo));
-  background-size: 200% 200%;
-  border-left: 10px solid var(--dark-echo);
-  border-top-left-radius: 8px;
-  border-bottom-left-radius: 8px;
-  margin-bottom: -4px;
-  transition: all 0.4s ease;
+.buscador {
   position: relative;
 }
 
-.card-btn:hover {
-  background-position: right center;
-  box-shadow:
-    inset 0 0 6px rgba(255, 255, 255, 0.06),
-    0 2px 8px rgba(0, 0, 0, 0.15);
-  border-left: 10px solid var(--medium-echo);
-  transform: translateY(-1px);
-}
-
-/* ocultar ratio */
-input[type="radio"] {
-  display: none !important;
-}
-
-.card-active::after {
-  content: "";
+.buscador i {
   position: absolute;
-  top: 10px;
-  right: 8px;
-  bottom: 10px;
-  width: 3px;
-  background: linear-gradient(to bottom, var(--bright-echo), var(--light-echo));
-  border-radius: 2px;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--medium-echo);
 }
 
-/* scroll */
-.columCards {
-  height: 74vh;
+.buscador input {
+  min-height: 46px;
+  padding-left: 42px;
+}
+
+.filtros-estado {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.filtros-estado button {
+  --color-estado: var(--dark-echo);
+  min-height: 62px;
+  padding: 4px 0 6px;
+  border: 1.5px solid var(--linea-echo);
+  border-radius: 10px;
+  background: white;
+  box-shadow: inset 0 -4px 0 var(--color-estado);
+  color: var(--tinta-echo);
+  font-size: 0.84rem;
+}
+
+.filtros-estado span {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.filtros-estado i {
+  color: var(--color-estado);
+  font-size: 1rem;
+}
+
+.filtros-estado .revision {
+  --color-estado: var(--cta-echo);
+}
+
+.filtros-estado .espera {
+  --color-estado: var(--confirm-echo);
+}
+
+.filtros-estado .respondidos {
+  --color-estado: var(--medium-echo);
+}
+
+.filtros-estado button[aria-pressed="true"] {
+  border-color: var(--color-estado);
+  background: var(--color-estado);
+  color: white;
+}
+
+.filtros-estado button[aria-pressed="true"] i {
+  color: inherit;
+}
+
+.mensajes {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding-inline: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--medium-echo) var(--dark-echo);
-}
-
-.columCards::-webkit-scrollbar {
-  width: 10px;
-}
-
-.columCards::-webkit-scrollbar-track {
-  background: var(--dark-echo);
-  border-radius: 10px;
-}
-
-.columCards::-webkit-scrollbar-thumb {
-  background: linear-gradient(var(--medium-echo), var(--light-echo));
-  border-radius: 10px;
-  border: 2px solid var(--dark-echo);
-  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
-}
-
-.columCards::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(var(--light-echo), var(--medium-echo));
-}
-
-.ca-ctb {
-  padding: 8px 16px;
-}
-
-.card-title {
-  color: var(--dark-echo);
-  margin: 0;
-}
-
-p.card-text small.name-type {
-  color: var(--medium-echo) !important;
-  font-weight: 500;
-}
-
-/* bandeja */
-.mensaje-bandeja {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.div_msg {
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.inbox-icon {
-  color: var(--dark-echo);
 }
 
 .card-message {
-  background: var(--bright-echo) !important;
+  display: block;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--linea-echo);
+  background: white;
+  color: var(--tinta-echo);
+  text-align: left;
 }
 
-.card-message h6 {
+.card-message > span {
+  display: block;
+}
+
+.card-message > .linea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.linea strong {
+  flex: 1;
+  min-width: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.linea small {
+  font-size: 0.9rem;
+}
+
+.linea small,
+.extracto {
   color: var(--medium-echo);
 }
 
-.text-fecha {
+.asunto {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+.card-message > .extracto {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.card-message > .estado {
+  width: fit-content;
+  margin: 8px 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.card-message.abierto {
+  background: var(--fondo-echo);
+  box-shadow: inset 4px 0 0 var(--accion-echo);
+}
+
+.bandeja button:focus-visible {
+  outline: 3px solid var(--accion-echo);
+  outline-offset: -3px;
+}
+
+.vacio {
+  margin: 0;
+  padding: 48px 24px;
   color: var(--medium-echo);
+  font-size: 1.05rem;
+  text-align: center;
 }
 
-.custom-dark {
-  color: var(--dark-echo) !important;
+.vacio i {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 2.2rem;
 }
 
-.custom-muted {
-  color: var(--medium-echo) !important;
+@media (max-width: 991px) {
+  .bandeja {
+    display: block;
+    height: auto;
+    margin-inline: -8px;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  .lista {
+    border: 0;
+  }
+
+  .panel-detalle.vacio {
+    display: none;
+  }
 }
 
 .programado {
@@ -1318,148 +1018,6 @@ p.card-text small.name-type {
 .pendiente {
   background: var(--alert-echo);
   color: var(--dark-echo);
-}
-
-/* modal */
-
-.inbox {
-  backdrop-filter: blur(2px) saturate(130%);
-  background-color: rgba(8, 47, 56, 0.322);
-}
-
-.div-toggle {
-  background: none;
-  border: none;
-  border-radius: 12px;
-  padding: 10px 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 25px;
-  box-shadow:
-    0 15px 35px rgba(0, 0, 0, 0.1),
-    0 5px 15px rgba(0, 0, 0, 0.08);
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
-}
-
-.div-toggle:hover {
-  transform: translateY(-2px);
-  box-shadow:
-    0 20px 40px rgba(0, 0, 0, 0.15),
-    0 8px 20px rgba(0, 0, 0, 0.1);
-}
-
-/* Switch delgado y extenso */
-.form-check-input {
-  width: 3.2rem !important;
-  height: 1rem !important;
-  background-color: #e9ecef !important;
-  border: 1px solid #dee2e6 !important;
-  transition: all 0.3s ease !important;
-  margin: 0 !important;
-}
-
-.form-check-input:checked {
-  background-color: var(--confirm-echo) !important;
-  border-color: var(--confirm-echo) !important;
-}
-
-/* Switch perfectamente centrado ARRIBA del texto */
-.form-switch {
-  padding: 8px;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px;
-  text-align: center;
-}
-
-.form-check-label {
-  font-weight: 500;
-  font-size: 0.9rem;
-  margin: 0 !important;
-  padding: 0 !important;
-  text-align: center;
-  line-height: 1;
-  color: var(--bright-echo) !important;
-  font-weight: 600 !important;
-  font-size: 0.9rem !important;
-  margin: 0 !important;
-  text-align: center;
-  line-height: 1;
-
-  letter-spacing: 0.5px;
-}
-
-/* cntrar contenedor */
-.form-check {
-  margin: 0 !important;
-  padding: 0 !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-}
-
-.div-bandeja {
-  /* border: 3px solid red; */
-  max-height: 65vh;
-}
-
-/* scroll bandeja */
-.scroll-echo {
-  height: 65vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--medium-echo) var(--dark-echo);
-}
-
-.scroll-echo::-webkit-scrollbar {
-  width: 10px;
-}
-
-.scroll-echo::-webkit-scrollbar-track {
-  background: var(--dark-echo);
-  border-radius: 10px;
-}
-
-.scroll-echo::-webkit-scrollbar-thumb {
-  background: linear-gradient(var(--medium-echo), var(--light-echo));
-  border-radius: 10px;
-  border: 2px solid var(--dark-echo);
-  box-shadow: inset 0 0 4px rgba(0, 0, 0, 0.3);
-}
-
-.scroll-echo::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(var(--light-echo), var(--medium-echo));
-}
-
-/* searcher */
-.searcher-echo {
-  background-color: var(--dark-echo);
-  color: var(--light-echo);
-  border: 1px solid var(--medium-echo);
-  border-radius: 20px;
-  padding: 10px 16px;
-  transition: all 0.3s ease;
-  box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.3);
-}
-
-.searcher-echo::placeholder {
-  color: var(--medium-echo);
-  opacity: 0.6;
-}
-
-.searcher-echo:focus {
-  outline: none;
-  background-color: var(--dark-echo);
-  border-color: var(--light-echo);
-  box-shadow:
-    0 0 0 2px var(--light-echo),
-    0 0 10px var(--medium-echo);
-  color: var(--light-echo);
 }
 
 /* Estilos adicionales para el modal */
@@ -1492,29 +1050,11 @@ p.card-text small.name-type {
   border-top: 1px solid var(--medium-echo);
 }
 
-.mensaje-preview {
-  background: #ffffff;
-  border: 1px solid #dee2e6;
-  border-radius: 8px;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  line-height: 1.6;
-}
-
-.mensaje-preview a {
-  color: #0066cc;
-  text-decoration: none;
-}
-
-.mensaje-preview a:hover {
-  text-decoration: underline;
-}
-
 /* boton toggle */
 .debug-toggle {
   position: fixed;
-  top: 64px;
-  right: 20px;
+  top: 8px;
+  right: 92px;
   width: 45px;
   height: 45px;
   background: var(--medium-echo);
@@ -1524,7 +1064,7 @@ p.card-text small.name-type {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  z-index: 1001;
+  z-index: 1031;
   transition: all 0.3s ease;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
@@ -1553,7 +1093,7 @@ p.card-text small.name-type {
 
 /* asomar menú */
 .menu-debug.show {
-  right: 80px;
+  right: 20px;
 }
 
 .menu-debug .btn {
@@ -1570,65 +1110,5 @@ p.card-text small.name-type {
 .menu-debug .btn:hover {
   background: var(--medium-echo);
   color: white;
-}
-
-/* bandeja */
-
-.bandeja-vacia {
-  position: relative;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-/* boton cargar */
-.ultima-act {
-  font-size: 0.7rem;
-  color: var(--medium-echo);
-  margin-top: 4px;
-  margin-left: 8px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  opacity: 0.8;
-}
-
-.ultima-act i {
-  font-size: 0.65rem;
-}
-
-/* buttons filtrar */
-
-.btn-echo.btn-bande {
-  font-weight: 600;
-}
-
-/* Todos - sin color especial */
-.btn-echo:nth-child(1).btn-bande {
-  background: var(--medium-echo);
-  color: var(--bright-echo);
-}
-
-/* Revisión - amarillo como el badge */
-.btn-echo:nth-child(2).btn-bande {
-  background: var(--cta-echo);
-  color: var(--light-echo);
-}
-
-/* Programados - verde como el badge */
-.btn-echo:nth-child(3).btn-bande {
-  background: var(--confirm-echo);
-  color: var(--light-echo);
-}
-
-/* Respondidos - gris como el badge */
-.btn-echo:nth-child(4).btn-bande {
-  background: var(--medium-echo);
-  color: var(--bright-echo);
-}
-
-/* Pedientes - amarillo patito como el badge */
-.btn-echo:nth-child(5).btn-bande {
-  background: var(--alert-echo);
-  color: var(--dark-echo);
 }
 </style>

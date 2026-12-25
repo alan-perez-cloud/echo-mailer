@@ -14,8 +14,6 @@ require_once '../config/conexion.php';
 $input = file_get_contents('php://input');
 $data = json_decode($input, true);
 
-file_put_contents('debug.txt', print_r($data, true));
-
 if (!isset($data['id_respuesta'])) {
     echo json_encode(['error' => 'Falta id_respuesta']);
     exit;
@@ -38,19 +36,22 @@ if ($estado === 0) {
     $ficha = 0;
 }
 
+// texto escrito en la bandeja; vacío significa usar la plantilla
+$respuesta = trim($data['respuesta'] ?? '') ?: null;
+
 $conn = conectar();
 if (!$conn) {
     echo json_encode(['error' => 'Error de conexión']);
     exit;
 }
 
-$sql = "UPDATE bandejas_campaña SET inc_audio = ?, inc_video = ?, inc_ficha = ?, estado = ? WHERE id = ?";
+$sql = "UPDATE bandejas_campaña SET inc_audio = ?, inc_video = ?, inc_ficha = ?, estado = ?, respuesta_editada = ? WHERE id = ?";
 $stmt = $conn->prepare($sql);
 
-if ($stmt->execute([$audio, $video, $ficha, $estado, $idRespuesta])) {
+if ($stmt->execute([$audio, $video, $ficha, $estado, $respuesta, $idRespuesta])) {
     echo json_encode(['ok' => true, 'mensaje' => 'Actualizado correctamente']);
 } else {
-    echo json_encode(['error' => 'No se pudo actualizar', 'detalle' => $stmt->errorInfo()]);
+    echo json_encode(['error' => 'No se pudo actualizar', 'detalle' => $stmt->error]);
 }
 
 $stmt = null;
