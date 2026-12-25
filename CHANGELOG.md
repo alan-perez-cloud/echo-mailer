@@ -8,6 +8,8 @@ Las campañas se programan con fecha, y las respuestas se leen, clasifican y con
 
 Diseño nuevo para celular, tablet y computador. En la bandeja se puede editar la respuesta, adjuntar archivos y contestar al momento.
 
+Las cuentas de envío tienen su propia pantalla y sus contraseñas se guardan cifradas.
+
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 
 ## 3.0.0, 17 de febrero de 2026: Orden por secciones y tareas automáticas
