@@ -1,6 +1,6 @@
 <template>
   <article class="mensaje-abierto" :class="{ respondiendo }">
-    <header class="barra-mensaje">
+    <header class="barra-volver">
       <button type="button" aria-label="Volver" @click="$emit('volver')">
         <i class="bi bi-arrow-left" aria-hidden="true"></i>
       </button>
@@ -63,6 +63,33 @@
           <p v-if="faltantes" class="nota">
             Sin enlace en Archivos: {{ faltantes }}.
           </p>
+
+          <ul v-if="lista.length" class="adjuntados">
+            <li v-for="a in lista" :key="a.clave">
+              <i class="bi bi-paperclip" aria-hidden="true"></i>
+              <span>{{ a.nombre }}</span>
+              <small>{{ peso(a.bytes) }}</small>
+              <button type="button" :aria-label="`Quitar ${a.nombre}`" @click="a.quitar">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </li>
+          </ul>
+          <button type="button" class="adjuntar" @click="selector.click()">
+            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Adjuntar un
+            archivo
+          </button>
+          <input
+            ref="selector"
+            type="file"
+            multiple
+            hidden
+            :accept="TIPOS"
+            @change="adjuntar"
+          />
+          <p v-if="pesoTotal > MAXIMO" class="nota aviso" role="alert">
+            Pesan {{ peso(pesoTotal) }} y el máximo es 15 MB. Envía los archivos
+            grandes con un enlace.
+          </p>
         </div>
       </template>
     </div>
@@ -70,7 +97,7 @@
     <footer>
       <button
         type="button"
-        class="accion-secundaria"
+        class="accion-secundaria revision"
         :disabled="guardando"
         @click="guardar(2)"
       >
@@ -85,21 +112,30 @@
         <i class="bi bi-reply" aria-hidden="true"></i>
         {{ mensaje.estado === 0 ? "Editar respuesta" : "Responder" }}
       </button>
-      <button
-        v-else
-        type="button"
-        class="accion-principal"
-        :disabled="guardando || !texto.trim() || incluyeFaltante"
-        @click="guardar(0)"
-      >
-        <i class="bi bi-send" aria-hidden="true"></i> Programar respuesta
-      </button>
+      <template v-else>
+        <button
+          type="button"
+          class="accion-secundaria"
+          :disabled="!listo"
+          @click="guardar(0)"
+        >
+          <i class="bi bi-clock" aria-hidden="true"></i> Programar
+        </button>
+        <button
+          type="button"
+          class="accion-principal"
+          :disabled="!listo"
+          @click="guardar(0, true)"
+        >
+          <i class="bi bi-send" aria-hidden="true"></i> Responder ahora
+        </button>
+      </template>
     </footer>
   </article>
 </template>
 
 <script setup>
-import { computed, nextTick, reactive, ref, watch } from "vue";
+import { computed, nextTick, reactive, ref, shallowRef, watch } from "vue";
 import Bandera from "./Bandera.vue";
 import { codigoIdioma, nombreIdioma } from "@/idiomas";
 
@@ -144,6 +180,50 @@ const incluyeFaltante = computed(() =>
   adjuntos.value.some((a) => incluye[a.tipo] && !a.archivo),
 );
 
+// archivos adjuntos: los ya guardados con la respuesta y los que se acaban de elegir
+const MAXIMO = 15 * 1024 * 1024;
+const TIPOS =
+  ".pdf,.doc,.docx,.ppt,.pptx,.txt,.jpg,.jpeg,.png,.webp,.gif,.mp3,.wav,.flac,.m4a,.aif,.aiff,.mp4,.mov,.zip";
+const selector = ref(null);
+const guardados = ref([]);
+const nuevos = shallowRef([]);
+
+const lista = computed(() => [
+  ...guardados.value.map((a) => ({
+    clave: a.archivo,
+    nombre: a.nombre,
+    bytes: a.bytes,
+    quitar: () =>
+      (guardados.value = guardados.value.filter((x) => x !== a)),
+  })),
+  ...nuevos.value.map((f, i) => ({
+    clave: `${f.name}-${f.size}-${i}`,
+    nombre: f.name,
+    bytes: f.size,
+    quitar: () => (nuevos.value = nuevos.value.filter((x) => x !== f)),
+  })),
+]);
+const pesoTotal = computed(() =>
+  lista.value.reduce((suma, a) => suma + a.bytes, 0),
+);
+const peso = (bytes) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+const adjuntar = (e) => {
+  nuevos.value = [...nuevos.value, ...e.target.files];
+  e.target.value = "";
+};
+
+const listo = computed(
+  () =>
+    !props.guardando &&
+    texto.value.trim() &&
+    !incluyeFaltante.value &&
+    pesoTotal.value <= MAXIMO,
+);
+
 // el cuadro crece con el texto
 const ajustar = () =>
   nextTick(() => {
@@ -159,22 +239,28 @@ watch(
     incluye.audio = props.mensaje.inc_audio == 1;
     incluye.video = props.mensaje.inc_video == 1;
     incluye.ficha = props.mensaje.inc_ficha == 1;
+    guardados.value = JSON.parse(props.mensaje.adjuntos || "[]");
+    nuevos.value = [];
   },
   { immediate: true },
 );
 watch([texto, () => props.respondiendo], ajustar, { immediate: true });
 
-const guardar = (estado) =>
-  emit("guardar", {
+const guardar = (estado, ahora = false) => {
+  const datos = {
     id_respuesta: props.mensaje.id,
     estado,
+    ahora,
     audio: Number(incluye.audio),
     video: Number(incluye.video),
     ficha: Number(incluye.ficha),
     // si no se cambió, se usa la plantilla al enviar
     respuesta:
       texto.value.trim() === predeterminado.value ? "" : texto.value.trim(),
-  });
+    adjuntos: guardados.value.map((a) => a.archivo),
+  };
+  emit("guardar", datos, nuevos.value);
+};
 </script>
 
 <style scoped>
@@ -183,10 +269,6 @@ const guardar = (estado) =>
   flex-direction: column;
   background: white;
   color: var(--tinta-echo);
-}
-
-.barra-mensaje {
-  display: none;
 }
 
 .cuerpo {
@@ -307,35 +389,70 @@ textarea:focus {
   font-size: 1.05rem;
 }
 
+.adjuntados {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.adjuntados li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--linea-echo);
+}
+
+.adjuntados span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.adjuntados small {
+  flex: none;
+  color: var(--medium-echo);
+  font-size: 0.95rem;
+}
+
+.adjuntados button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--tinta-echo);
+}
+
+.adjuntar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+  min-height: 50px;
+  margin-top: 12px;
+  border: 2px dashed var(--borde-campo-echo);
+  border-radius: 12px;
+  background: var(--fondo-echo);
+  color: var(--dark-echo);
+  font-weight: 600;
+}
+
+.adjuntar i {
+  font-size: 1.3rem;
+}
+
+.aviso {
+  color: var(--cta-echo);
+  font-weight: 600;
+}
+
 footer {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
   padding: 12px 24px;
   border-top: 1px solid var(--linea-echo);
-}
-
-footer button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 18px;
-  border-radius: 10px;
-  font-weight: 600;
-}
-
-.accion-secundaria {
-  border: 1.5px solid var(--dark-echo);
-  background: white;
-  color: var(--dark-echo);
-}
-
-.accion-principal {
-  border: 0;
-  background: var(--accion-echo);
-  color: var(--tinta-echo);
 }
 
 button:focus-visible {
@@ -352,37 +469,12 @@ button:focus-visible {
     height: 100dvh;
   }
 
-  .barra-mensaje {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    height: 60px;
-    flex: none;
-    padding: 0 8px;
-    background: var(--dark-echo);
-    color: white;
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
-
-  .barra-mensaje > i {
-    color: var(--accion-echo);
-  }
-
-  .barra-mensaje button {
-    width: 44px;
-    height: 44px;
-    border: 0;
-    background: none;
-    color: white;
-    font-size: 1.3rem;
-  }
-
   .cuerpo {
     padding: 16px;
   }
 
-  .adjuntos {
+  .adjuntos,
+  .adjuntar {
     max-width: none;
   }
 
@@ -403,7 +495,7 @@ button:focus-visible {
     padding: 0 6px;
   }
 
-  .respondiendo .accion-secundaria {
+  .respondiendo .revision {
     display: none;
   }
 }

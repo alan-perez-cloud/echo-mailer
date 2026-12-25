@@ -5,3 +5,6 @@
 *.tmp
 *.cache
 **/*test.php
+# adjuntos de las respuestas
+adjuntos/*
+!adjuntos/.htaccess

@@ -53,13 +53,8 @@ body {
 }
 
 #app .datos-camp,
-#app .div-selector,
-#app .div-filtros,
 #app .cont-tabla,
-#app .div-bandeja,
-#app .card-btn,
-#app .tabla-campanas,
-#app .table-files {
+#app .tabla-campanas {
   background: white;
   border: 1px solid var(--linea-echo);
   border-radius: 12px;
@@ -67,12 +62,6 @@ body {
   transform: none;
 }
 
-#app .tit-select::before {
-  display: none;
-}
-
-#app .div-selector label,
-#app .info-box span,
 #app h1,
 #app h4,
 #app .subti {
@@ -81,8 +70,7 @@ body {
 
 /* campos */
 #app .form-control,
-#app .form-select,
-#app .searcher-echo {
+#app .form-select {
   background-color: white;
   color: var(--tinta-echo);
   border: 1px solid var(--borde-campo-echo);
@@ -91,16 +79,14 @@ body {
 }
 
 #app .form-control:focus,
-#app .form-select:focus,
-#app .searcher-echo:focus {
+#app .form-select:focus {
   background-color: white;
   color: var(--tinta-echo);
   border-color: var(--dark-echo);
   box-shadow: 0 0 0 3px rgba(227, 178, 60, 0.45);
 }
 
-#app .form-control::placeholder,
-#app .searcher-echo::placeholder {
+#app .form-control::placeholder {
   color: var(--medium-echo);
   opacity: 1;
 }
@@ -306,38 +292,12 @@ body {
 }
 
 /* bandeja */
-#app .card-btn {
-  border-left: 4px solid var(--linea-echo);
-  margin-bottom: 0;
-}
-
-#app .card-btn.card-active {
-  background: white !important;
-  border-left: 4px solid var(--accion-echo) !important;
-  box-shadow: none !important;
-}
-
-#app .card-btn.card-active::after {
-  display: none;
-}
-
-#app .card-btn .card-title,
-#app .card-btn.card-active .card-title {
-  color: var(--tinta-echo) !important;
-  font-weight: 600;
-}
-
-#app .card-btn .name-type {
-  color: var(--medium-echo) !important;
-  text-shadow: none;
-}
-
 #app .debug-toggle {
   background: var(--dark-echo);
   box-shadow: none;
 }
 
-/* contactos y archivos */
+/* contactos */
 #app .mi-tabla tbody tr:hover {
   background: white;
   color: var(--tinta-echo);
@@ -358,34 +318,9 @@ body {
   background-color: var(--dark-echo);
 }
 
-#app .table-files {
-  min-height: 0 !important;
-}
-
-#app .table-files tr {
-  background: white;
-  border-bottom: 1px solid var(--linea-echo);
-}
-
-#app .table-files td,
-#app .table-files a {
+/* avisos */
+#app .toast-header strong {
   color: var(--tinta-echo);
-  background: none;
-}
-
-/* se repite en cada fila: aquí el oro sobra */
-#app .table-files .btn-econf {
-  background-color: white !important;
-  border-color: var(--dark-echo) !important;
-}
-
-#app .table-files .btn-econf:hover {
-  background-color: var(--light-echo) !important;
-}
-
-#app .table-files thead td {
-  background: var(--dark-echo);
-  color: white;
 }
 
 /* resultados */
@@ -412,4 +347,67 @@ body {
   background: var(--dark-echo);
   color: white;
   font-weight: 600;
+}
+
+/* botones de las ventanas: oro para lo principal, borde azul para el resto */
+.accion-principal,
+.accion-secundaria,
+.accion-borrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--dark-echo);
+  border-radius: 10px;
+  background: white;
+  color: var(--dark-echo);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.accion-principal {
+  border-color: var(--accion-echo);
+  background: var(--accion-echo);
+  color: var(--tinta-echo);
+}
+
+.accion-borrar {
+  border-color: var(--cta-echo);
+  background: var(--cta-echo);
+  color: white;
+}
+
+/* encabezado de lo que ocupa toda la pantalla en celular y tablet */
+.barra-volver {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  .barra-volver {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    height: 60px;
+    padding: 0 8px;
+    background: var(--dark-echo);
+    color: white;
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .barra-volver > i {
+    color: var(--accion-echo);
+  }
+
+  .barra-volver button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: white;
+    font-size: 1.3rem;
+  }
 }

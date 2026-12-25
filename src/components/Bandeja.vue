@@ -721,29 +721,44 @@ const responderMensaje = () => {
   if (!esPC.value) router.push({ query: { ver: "responder" } });
 };
 
-const guardarRespuesta = (datos) => {
+const guardarRespuesta = (datos, archivosNuevos) => {
   guardando.value = true;
+  if (datos.ahora) mostrarOverlay("Enviando respuesta...");
+
+  const envio = new FormData();
+  envio.append("datos", JSON.stringify(datos));
+  archivosNuevos.forEach((f) => envio.append("adjuntos[]", f));
+
   fetch(`${API}/bandeja/update_bandeja.php`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(datos),
+    body: envio,
   })
     .then((res) => res.json())
     .then((data) => {
       if (!data.ok) {
-        mostrarToastError("Error: " + (data.error || "No se pudo actualizar"));
-        return;
+        mostrarToastError(data.error || "No se pudo guardar la respuesta");
+        if (!data.guardada) return;
+      } else if (datos.ahora) {
+        mostrarToast(
+          data.modo_prueba
+            ? "Enviada al correo de prueba ✓"
+            : "Respuesta enviada ✓",
+        );
+      } else {
+        mostrarToast(
+          datos.estado === 0
+            ? "Respuesta programada ✓"
+            : "Marcado para revisión manual ✓",
+        );
       }
-      mostrarToast(
-        datos.estado === 0
-          ? "Respuesta programada ✓"
-          : "Marcado para revisión manual ✓",
-      );
       if (!esPC.value) router.go(vista.value === "responder" ? -2 : -1);
       abrirBandeja(campaniaActiva.value);
     })
     .catch(() => mostrarToastError("No se pudo guardar la respuesta"))
-    .finally(() => (guardando.value = false));
+    .finally(() => {
+      guardando.value = false;
+      ocultarOverlay();
+    });
 };
 
 /* toggle menu debug */

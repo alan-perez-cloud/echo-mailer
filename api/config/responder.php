@@ -1,22 +1,26 @@
 <?php
 // Responde los mensajes con tarea asignada de una campaña. Lo usan el botón de la bandeja y el cron.
 
+require_once __DIR__ . '/adjuntos.php';
+
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-function responderCampana($con, $id_campana) {
+// Con $id_mensaje solo se envía ese, y espera un momento si el cron está enviando
+function responderCampana($con, $id_campana, $id_mensaje = null) {
     // que el botón y el cron no respondan lo mismo a la vez
-    if (!$con->query("SELECT GET_LOCK('echo_respuestas', 0)")->fetch_row()[0]) {
+    $espera = $id_mensaje ? 15 : 0;
+    if (!$con->query("SELECT GET_LOCK('echo_respuestas', $espera)")->fetch_row()[0]) {
         return ['data' => [], 'error' => true, 'message' => 'Ya se están enviando respuestas'];
     }
     try {
-        return enviarRespuestas($con, $id_campana);
+        return enviarRespuestas($con, $id_campana, $id_mensaje);
     } finally {
         $con->query("SELECT RELEASE_LOCK('echo_respuestas')");
     }
 }
 
-function enviarRespuestas($con, $id_campana) {
+function enviarRespuestas($con, $id_campana, $id_mensaje = null) {
     $correo = columnaCorreo();
     $sql = "SELECT
                 b.id_contacto,
@@ -29,6 +33,7 @@ function enviarRespuestas($con, $id_campana) {
                 b.inc_video,
                 b.inc_ficha,
                 b.respuesta_editada,
+                b.adjuntos,
                 r.prefijo,
                 r.respuesta,
                 r.despedida,
@@ -70,11 +75,12 @@ function enviarRespuestas($con, $id_campana) {
                     WHEN 'Ukrainian' THEN 'uk'
                END
             WHERE b.estado = 0
-              AND b.id_campaña = ?";
+              AND b.id_campaña = ?
+              AND (? IS NULL OR b.id = ?)
+            GROUP BY b.id"; // si hay dos audios guardados, que no salgan dos correos
 
     $stmt = $con->prepare($sql);
-    $stmt->bind_param("i", $id_campana);
-    $stmt->execute();
+    $stmt->execute([$id_campana, $id_mensaje, $id_mensaje]);
     $filas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
     if (!$filas) {
@@ -98,27 +104,36 @@ function enviarRespuestas($con, $id_campana) {
     $mail->SMTPSecure = $cred['encryption'];
     $mail->Port       = $cred['smtp_port'];
     $mail->CharSet    = 'UTF-8';
+    $mail->Timeout    = 60;
 
     $conError = 0;
+    $detalle = '';
     foreach ($filas as $fila) {
         try {
             $mail->setFrom($cred['email'], $cred['sender_name']);
             $mail->clearAddresses();
+            $mail->clearAttachments();
             $mail->addAddress((string) $fila['email']);
             // si el medio ya respondió con "Re:", no repetirlo
             $mail->Subject = preg_match('/^re\s*:/i', $fila['asunto'])
                 ? $fila['asunto']
                 : trim($fila['prefijo'] . ' ' . $fila['asunto']);
             $mail->Body = armarRespuesta($fila);
+            $adjuntos = leerAdjuntos($fila['adjuntos']);
+            foreach ($adjuntos as $a) {
+                $mail->addAttachment(rutaAdjunto($a), $a['nombre']);
+            }
             $mail->send();
 
-            $stmtUpd = $con->prepare("UPDATE bandejas_campaña SET estado = 1 WHERE id = ?");
+            $stmtUpd = $con->prepare("UPDATE bandejas_campaña SET estado = 1, adjuntos = NULL WHERE id = ?");
             $stmtUpd->bind_param("i", $fila['id']);
             $stmtUpd->execute();
+            borrarAdjuntos($adjuntos);
             registrarLog($con, 'respuesta', 'ok', $id_campana, $fila['id_contacto'], $fila['email']);
         } catch (Exception $e) {
             // sigue en estado 0, se reintenta la próxima vez
             $conError++;
+            $detalle = $e->getMessage();
             registrarLog($con, 'respuesta', 'error', $id_campana, $fila['id_contacto'], $fila['email'] . ': ' . $e->getMessage());
         }
     }
@@ -131,6 +146,7 @@ function enviarRespuestas($con, $id_campana) {
     return [
         'data' => $stmtRef->get_result()->fetch_all(MYSQLI_ASSOC),
         'error' => $conError > 0,
+        'detalle' => $detalle,
         'message' => $conError > 0 ? "$conError emails no se pudieron enviar" : 'Emails enviados y bandeja recargada'
     ];
 }

@@ -10,9 +10,6 @@ require_once '../config/conexion.php';
 $input = file_get_contents('php://input');
 $data = json_decode($input, true);
 
-// Depuración (puedes borrar luego)
-file_put_contents('debug.txt', print_r($data, true));
-
 // Verificar datos
 if (!isset($data['id'], $data['tipo'], $data['url'])) {
   echo json_encode(['error' => 'Faltan datos obligatorios']);

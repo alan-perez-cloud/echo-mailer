@@ -14,6 +14,11 @@ const nombres = {
   jp: "Japonés",
 };
 
+export const listaIdiomas = Object.entries(nombres).map(([codigo, nombre]) => ({
+  codigo,
+  nombre,
+}));
+
 const codigos = {
   Spanish: "esp",
   French: "fr",

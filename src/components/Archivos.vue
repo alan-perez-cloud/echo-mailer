@@ -1,294 +1,180 @@
 <template>
-  <div class="miContenedor container-archivos">
-    <div class="container mt-4 div-selector tit-select">
-      <div class="selector">
-        <label for="menu">Selecciona un lanzamiento:</label>
-        <select
-          id="menu"
-          v-model="idSeleccionado"
-          class="form-select form-select-sm select-files w-50 w-sm-100"
-          aria-label=".form-select-lg example"
+  <div class="archivos">
+    <section class="lista-archivos">
+      <div class="lanzamiento">
+        <div class="elegir">
+          <label for="lanzamiento">Lanzamiento</label>
+          <select id="lanzamiento" v-model="idSeleccionado" class="form-select">
+            <option value="" disabled>Elige un lanzamiento</option>
+            <option v-for="c in campanasAbiertas" :key="c.id" :value="c.id">
+              {{ c.nombre_lanzamiento }}
+            </option>
+          </select>
+          <p v-if="campana">
+            {{ campana.artista }}, {{ campana.tipo_de_lanzamiento }} de
+            {{ campana.music_genre }}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          class="accion-principal"
+          :disabled="!campana"
+          @click="abrir()"
         >
-          <option selected disabled>Open this select menu</option>
-          <option
-            v-for="c in lasCampanas.filter(
-              (campana) =>
-                campana.activa === '1' ||
-                campana.activa === '0' ||
-                campana.activa === '3' ||
-                campana.activa === '4',
-            )"
-            :key="c.id"
-            :value="c.id"
+          <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Agregar archivo
+        </button>
+      </div>
+
+      <ul v-if="archivosFiltrados.length">
+        <li v-for="a in archivosFiltrados" :key="a.id">
+          <i class="bi" :class="tipos[a.tipo].icono" aria-hidden="true"></i>
+          <div class="datos">
+            <strong>{{ tipos[a.tipo].nombre }}</strong>
+            <span v-if="a.tipo === 'ficha'">
+              <Bandera :idioma="a.idioma" /> {{ nombreIdioma(a.idioma) }}
+            </span>
+          </div>
+          <a
+            :href="a.url"
+            target="_blank"
+            rel="noopener"
+            :aria-label="`Abrir ${nombreDe(a)}`"
+            ><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i
+          ></a>
+          <button type="button" :aria-label="`Editar ${nombreDe(a)}`" @click="abrir(a)">
+            <i class="bi bi-pencil" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="borrar"
+            :aria-label="`Borrar ${nombreDe(a)}`"
+            @click="abrirModalEliminar(a)"
           >
-            {{ c.tipo_de_lanzamiento }} - {{ c.nombre_lanzamiento }} by
-            {{ c.artista }}
-          </option>
-        </select>
-      </div>
+            <i class="bi bi-trash3" aria-hidden="true"></i>
+          </button>
+        </li>
+      </ul>
+      <p v-else class="sin-archivos">
+        <i class="bi bi-folder2-open" aria-hidden="true"></i>
+        {{
+          campana
+            ? "Este lanzamiento todavía no tiene archivos."
+            : "Elige un lanzamiento para ver sus archivos."
+        }}
+      </p>
+    </section>
 
-      <div class="info-box w-50 w-sm-100">
-        <!-- <span>{{ nombreLanzamiento }} - </span> 
-        <span>{{ nombreArtista }} - </span> -->
-        <!-- <span>{{ nombreTipoLanzamiento }} - </span> -->
-        <span>{{ nombreGenero }} - </span>
-        <span v-if="nombreFirma">Campaign by {{ nombreFirma }}</span>
-      </div>
-    </div>
+    <!-- en computador se abre al lado; en celular ocupa la pantalla -->
+    <form v-if="formularioAbierto" class="formulario" @submit.prevent="guardar">
+      <header class="barra-volver">
+        <button type="button" aria-label="Volver" @click="cerrar">
+          <i class="bi bi-arrow-left" aria-hidden="true"></i>
+        </button>
+        <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> {{ titulo }}
+      </header>
 
-    <div class="container mt-4 cont-button">
-      <button
-        :disabled="!nombreLanzamiento"
-        class="btn-edark"
-        @click="agregarArchivo"
-      >
-        <i class="bi bi-file-earmark-plus"></i> Agregar archivo
-      </button>
-    </div>
+      <div class="campos">
+        <h2>{{ titulo }}</h2>
 
-    <div class="container mt-4 div-selector los-archivos">
-      <label for="table">Archivos</label>
-
-      <table class="table align-middle table-hover text-center table-files">
-        <thead>
-          <tr>
-            <td class="w-25">Tipo</td>
-            <td class="w-25">Idioma</td>
-            <td class="w-25">Link</td>
-            <td class="w-25">Acciones</td>
-          </tr>
-        </thead>
-        <tbody v-if="idSeleccionado">
-          <tr v-for="a in archivosFiltrados" :key="a.id">
-            <td>
-              <i v-if="a.tipo === 'audio'" class="bi bi-music-note-beamed"></i>
-              <i
-                v-else-if="a.tipo === 'video'"
-                class="bi bi-camera-reels-fill"
-              ></i>
-              <i
-                v-else-if="a.tipo === 'ficha'"
-                class="bi bi-file-earmark-text"
-              ></i>
-              {{ a.tipo }}
-            </td>
-
-            <td>
-              <div class="idioma-box">{{ a.idioma || "-" }}</div>
-            </td>
-
-            <td>
-              <a :href="a.url" target="_blank"><i class="bi bi-link"></i></a>
-            </td>
-            <td>
-              <div>
-                <button
-                  type="button"
-                  class="btn btn-econf"
-                  @click="editarArchivo(a)"
-                >
-                  <i class="bi bi-pencil-square"></i> UPDATE
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-edelete"
-                  @click="abrirModalEliminar(a.id)"
-                >
-                  <i class="bi bi-trash3"></i> DELETE
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-
-        <tbody v-else>
-          <tr>
-            <td colspan="4">Selecciona una campaña para ver archivos</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- modal archivos -->
-    <div class="modal fade" id="modalArchivo" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content text-dark">
-          <div class="modal-header">
-            <h5 class="modal-title">Agregar Archivo</h5>
+        <div>
+          <span class="rotulo">¿Qué es?</span>
+          <div class="tipos">
             <button
+              v-for="(t, clave) in tipos"
+              :key="clave"
               type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body modal-files">
-            <form @submit.prevent="guardarArchivo">
-              <div id="fileForm" class="form-group">
-                <label class="form-label">Tipo de Archivo</label>
-                <select
-                  class="form-control"
-                  v-model="tipoArchivo"
-                  id="fileType"
-                  required
-                >
-                  <option value="">Seleccionar tipo...</option>
-                  <option value="audio">Audio</option>
-                  <option value="video">Video</option>
-                  <option value="ficha">Ficha Técnica</option>
-                </select>
-              </div>
-
-              <!-- style="display: none;" -->
-              <div class="form-group" v-if="tipoArchivo === 'ficha'">
-                <label class="form-label">Idioma</label>
-                <select class="form-control" v-model="idioma" id="language">
-                  <option value="">Seleccionar idioma...</option>
-                  <option value="esp">Español</option>
-                  <option value="en">Inglés</option>
-                  <option value="fr">Francés</option>
-                  <option value="jp">Japonés</option>
-                  <option value="uk">Ucraniano</option>
-                  <option value="ru">Ruso</option>
-                  <option value="ko">Coreano</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Enlace del Archivo</label>
-                <input
-                  type="url"
-                  class="form-control"
-                  v-model="enlaceArchivo"
-                  id="fileUrl"
-                  placeholder="https://drive.google.com/... o https://mediafire.com/..."
-                />
-              </div>
-
-              <div class="form-actions d-flex justify-content-end">
-                <button type="button" class="btn-edark" data-bs-dismiss="modal">
-                  Cancelar
-                </button>
-
-                <button
-                  type="button"
-                  :disabled="!objetoCompleto"
-                  @click="guardarArchivo"
-                  class="btn-econf"
-                >
-                  Guardar
-                </button>
-              </div>
-            </form>
+              :aria-pressed="tipo === clave"
+              @click="tipo = clave"
+            >
+              <i class="bi" :class="t.icono" aria-hidden="true"></i>
+              {{ t.corto }}
+            </button>
           </div>
         </div>
-      </div>
-    </div>
 
-    <!-- modal editar -->
-
-    <div class="modal fade" id="modalEditar" tabindex="-1" aria-hidden="true">
-      <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content text-dark">
-          <div class="modal-header">
-            <h5 class="modal-title">Actualizar Archivo</h5>
+        <div v-if="tipo === 'ficha'">
+          <span class="rotulo">Idioma de la ficha</span>
+          <div class="idiomas">
             <button
+              v-for="i in listaIdiomas"
+              :key="i.codigo"
               type="button"
-              class="btn-close"
-              data-bs-dismiss="modal"
-            ></button>
-          </div>
-          <div class="modal-body modal-files">
-            <form @submit.prevent="guardarEdicion">
-              <div id="fileForm" class="form-group">
-                <label class="form-label">Tipo de Archivo</label>
-                <select
-                  class="form-control"
-                  v-model="tipoEditar"
-                  id="fileType"
-                  required
-                >
-                  <option value="">Seleccionar tipo...</option>
-                  <option value="audio">Audio</option>
-                  <option value="video">Video</option>
-                  <option value="ficha">Ficha Técnica</option>
-                </select>
-              </div>
-
-              <!-- style="display: none;" -->
-              <div class="form-group" v-if="tipoEditar === 'ficha'">
-                <label class="form-label">Idioma</label>
-                <select
-                  class="form-control"
-                  v-model="idiomaEditar"
-                  id="language"
-                >
-                  <option value="">Seleccionar idioma...</option>
-                  <option value="esp">Español</option>
-                  <option value="en">Inglés</option>
-                  <option value="fr">Francés</option>
-                  <option value="jp">Japonés</option>
-                  <option value="uk">Ucraniano</option>
-                  <option value="ru">Ruso</option>
-                  <option value="ko">Coreano</option>
-                </select>
-              </div>
-
-              <div class="form-group">
-                <label class="form-label">Enlace del Archivo</label>
-                <input
-                  type="url"
-                  class="form-control"
-                  v-model="urlEditar"
-                  id="fileUrl"
-                  placeholder="https://drive.google.com/... o https://mediafire.com/..."
-                />
-              </div>
-
-              <div class="form-actions d-flex justify-content-end">
-                <button type="button" class="btn-edark" data-bs-dismiss="modal">
-                  Cancelar
-                </button>
-
-                <button
-                  type="button"
-                  :disabled="!objetoEditarCompleto"
-                  @click="guardarEdicion"
-                  class="btn-econf"
-                >
-                  Guardar
-                </button>
-              </div>
-            </form>
+              :aria-pressed="idioma === i.codigo"
+              @click="idioma = i.codigo"
+            >
+              <Bandera :idioma="i.codigo" />
+              <span>{{ i.nombre }}</span>
+              <i
+                v-if="existente('ficha', i.codigo)"
+                class="bi bi-check-circle-fill"
+                aria-label="Ya tiene ficha"
+              ></i>
+            </button>
           </div>
         </div>
+
+        <div v-if="tipo">
+          <label class="rotulo" for="enlace">Enlace</label>
+          <div class="enlace">
+            <i class="bi bi-link-45deg" aria-hidden="true"></i>
+            <input
+              id="enlace"
+              v-model.trim="url"
+              type="url"
+              class="form-control"
+              placeholder="Pega aquí el enlace"
+              required
+            />
+          </div>
+          <p v-if="reemplaza" class="nota">
+            Ya hay uno guardado: este lo va a reemplazar.
+          </p>
+        </div>
       </div>
-    </div>
+
+      <footer>
+        <button type="button" class="accion-secundaria" @click="cerrar">
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          class="accion-principal"
+          :disabled="guardando || !completo"
+        >
+          <i class="bi bi-check-lg" aria-hidden="true"></i> Guardar
+        </button>
+      </footer>
+    </form>
 
     <!-- modal confirmar eliminar -->
     <div
-      class="modal fade"
       id="modalConfirmarEliminar"
+      class="modal fade"
       tabindex="-1"
       aria-hidden="true"
     >
       <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content text-dark">
           <div class="modal-header">
-            <h5 class="modal-title">Confirmar eliminación</h5>
+            <h5 class="modal-title">Borrar archivo</h5>
             <button
               type="button"
               class="btn-close"
               data-bs-dismiss="modal"
+              aria-label="Cerrar"
             ></button>
           </div>
-          <div class="modal-body mod-delete">
-            ¿Estás seguro de que deseas eliminar este archivo?
+          <div class="modal-body">
+            ¿Borrar {{ porBorrar ? nombreDe(porBorrar) : "" }} de este
+            lanzamiento?
           </div>
-          <div class="form-actions d-flex justify-content-end">
-            <button class="btn-edark" data-bs-dismiss="modal">Cancelar</button>
-
-            <button class="btn-edelete" @click="confirmarEliminacion">
-              Eliminar
+          <div class="modal-footer">
+            <button type="button" class="accion-secundaria" data-bs-dismiss="modal">
+              Cancelar
+            </button>
+            <button type="button" class="accion-borrar" @click="confirmarEliminacion">
+              <i class="bi bi-trash3" aria-hidden="true"></i> Borrar
             </button>
           </div>
         </div>
@@ -356,257 +242,153 @@
 
 <script setup>
 import { API } from "@/api";
-import { onMounted, ref, watch, computed } from "vue";
+import { computed, onMounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import Bandera from "./Bandera.vue";
+import { listaIdiomas, nombreIdioma } from "@/idiomas";
 
-import "bootstrap/dist/js/bootstrap.bundle.min.js";
+const tipos = {
+  audio: { nombre: "Audio", corto: "Audio", icono: "bi-music-note-beamed" },
+  video: { nombre: "Video", corto: "Video", icono: "bi-camera-reels" },
+  ficha: { nombre: "Ficha técnica", corto: "Ficha", icono: "bi-file-earmark-text" },
+};
+const nombreDe = (a) =>
+  a.tipo === "ficha"
+    ? `la ficha en ${nombreIdioma(a.idioma).toLowerCase()}`
+    : `el ${a.tipo}`;
 
 const lasCampanas = ref([]);
-
+const losArchivos = ref([]);
 const idSeleccionado = ref("");
 
-const nombreArtista = ref("");
-const nombreLanzamiento = ref("");
-const nombreTipoLanzamiento = ref("");
-const nombreGenero = ref("");
-const nombreFirma = ref("");
+const campanasAbiertas = computed(() =>
+  lasCampanas.value.filter((c) => c.activa !== "2"),
+);
+const campana = computed(() =>
+  lasCampanas.value.find((c) => c.id === idSeleccionado.value),
+);
 
-const tipoArchivo = ref("");
-const idioma = ref("");
-const enlaceArchivo = ref("");
+const orden = ["audio", "video", "ficha"];
+const archivosFiltrados = computed(() =>
+  losArchivos.value
+    .filter((a) => a["campaña_id"] == idSeleccionado.value)
+    .sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo)),
+);
 
-const losArchivos = ref([]);
-
-// para editar
-
-const tipoEditar = ref("");
-const idiomaEditar = ref("");
-const urlEditar = ref("");
-const idEditar = ref("");
-
-// modal de carga
-function agregarArchivo() {
-  const modal = new bootstrap.Modal(document.getElementById("modalArchivo"));
-  modal.show();
-}
-// modal de update
-function editarArchivo(archivo) {
-  tipoEditar.value = archivo.tipo;
-  idiomaEditar.value = archivo.idioma;
-  urlEditar.value = archivo.url;
-  idEditar.value = archivo.id;
-
-  const modal = new bootstrap.Modal(document.getElementById("modalEditar"));
-  modal.show();
-}
-
-function guardarEdicion() {
-  const actualizado = {
-    id: idEditar.value,
-    tipo: tipoEditar.value,
-    idioma: tipoEditar.value === "ficha" ? idiomaEditar.value : null,
-    url: urlEditar.value,
-  };
-
-  fetch(`${API}/archivos/update-archivo.php`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(actualizado),
-  })
+const pedir = (ruta, datos) =>
+  fetch(
+    `${API}/${ruta}`,
+    datos && {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    },
+  )
     .then((r) => r.json())
-    .then((data) => {
-      obtenerArchivos();
-      const modal = bootstrap.Modal.getInstance(
-        document.getElementById("modalEditar"),
-      );
-      modal.hide();
-
-      mostrarToast("Archivo actualizado con éxito");
-    })
-    .catch((err) => {
-      console.error("Error al actualizar", err);
-      mostrarToastError("Error al actualizar el archivo");
+    .then((r) => {
+      if (r.error) throw new Error(r.error);
+      return r;
     });
-}
-//fin de modo editar
 
-//delete archivo
+const obtenerArchivos = () =>
+  pedir("archivos/conex-archivos.php").then((r) => (losArchivos.value = r));
 
-const idPendienteEliminar = ref(null);
+onMounted(() => {
+  pedir("config/conex-campanas.php")
+    .then((r) => (lasCampanas.value = r))
+    .catch(() => mostrarToastError("No se pudieron cargar los lanzamientos"));
+  obtenerArchivos().catch(() =>
+    mostrarToastError("No se pudieron cargar los archivos"),
+  );
+});
 
-function abrirModalEliminar(id) {
-  idPendienteEliminar.value = id;
-  const modal = new bootstrap.Modal(
+/* agregar y editar: es un paso del historial, así el botón atrás lo cierra */
+const route = useRoute();
+const router = useRouter();
+const formularioAbierto = computed(() => route.query.ver && campana.value);
+
+const editando = ref(null);
+const tipo = ref("");
+const idioma = ref("");
+const url = ref("");
+const guardando = ref(false);
+
+const titulo = computed(() =>
+  editando.value ? "Editar archivo" : "Agregar archivo",
+);
+
+const abrir = (archivo = null) => {
+  editando.value = archivo;
+  tipo.value = archivo?.tipo || "";
+  idioma.value = archivo?.idioma || "";
+  url.value = archivo?.url || "";
+  if (!route.query.ver) router.push({ query: { ver: "archivo" } });
+};
+const cerrar = () => router.back();
+
+// un lanzamiento lleva un audio, un video y una ficha por idioma
+const existente = (t, i) =>
+  archivosFiltrados.value.find(
+    (a) => a.tipo === t && (t !== "ficha" || a.idioma === i),
+  );
+const reemplaza = computed(() => {
+  const otro = existente(tipo.value, idioma.value);
+  return otro && otro.id !== editando.value?.id ? otro : null;
+});
+const completo = computed(
+  () => tipo.value && url.value && (tipo.value !== "ficha" || idioma.value),
+);
+
+const guardar = async () => {
+  guardando.value = true;
+  const datos = {
+    tipo: tipo.value,
+    idioma: tipo.value === "ficha" ? idioma.value : null,
+    url: url.value,
+  };
+  const destino = reemplaza.value || editando.value;
+  try {
+    if (destino) {
+      await pedir("archivos/update-archivo.php", { id: destino.id, ...datos });
+      // al editar uno para que ocupe el lugar de otro, el editado sobra
+      if (editando.value && destino.id !== editando.value.id) {
+        await pedir("archivos/delete-archivo.php", { id: editando.value.id });
+      }
+    } else {
+      await pedir("archivos/enviar-archivos.php", {
+        campana_id: idSeleccionado.value,
+        ...datos,
+      });
+    }
+    await obtenerArchivos();
+    cerrar();
+    mostrarToast("Archivo guardado ✓");
+  } catch {
+    mostrarToastError("No se pudo guardar el archivo");
+  } finally {
+    guardando.value = false;
+  }
+};
+
+/* borrar */
+const porBorrar = ref(null);
+const modalBorrar = () =>
+  bootstrap.Modal.getOrCreateInstance(
     document.getElementById("modalConfirmarEliminar"),
   );
-  modal.show();
+
+function abrirModalEliminar(archivo) {
+  porBorrar.value = archivo;
+  modalBorrar().show();
 }
 
 function confirmarEliminacion() {
-  eliminarArchivo(idPendienteEliminar.value);
-  const modal = bootstrap.Modal.getInstance(
-    document.getElementById("modalConfirmarEliminar"),
-  );
-  modal.hide();
-
-  mostrarToast("Archivo eliminado con éxito");
+  modalBorrar().hide();
+  pedir("archivos/delete-archivo.php", { id: porBorrar.value.id })
+    .then(obtenerArchivos)
+    .then(() => mostrarToast("Archivo borrado ✓"))
+    .catch(() => mostrarToastError("No se pudo borrar el archivo"));
 }
-
-function eliminarArchivo(id) {
-  fetch(`${API}/archivos/delete-archivo.php`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id }),
-  })
-    .then((r) => r.json())
-    .then((data) => {
-      console.log("Respuesta:", data);
-
-      // verificar si el backend indica éxito o error
-      if (data.error || data.success === false) {
-        throw new Error(data.message || "Error al eliminar");
-      }
-
-      obtenerArchivos();
-      mostrarToast("Archivo eliminado con éxito");
-    })
-    .catch((err) => {
-      console.error("Error al eliminar:", err);
-      mostrarToastError("Error al eliminar el archivo");
-    });
-}
-
-onMounted(() => {
-  fetch(`${API}/config/conex-campanas.php`)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("Error al traer campañas: " + response.status);
-      }
-      return response.json();
-    })
-    .then((json) => {
-      console.log("Aqui las campañas cargadas: ", json);
-      lasCampanas.value = json;
-      // idSeleccionado.value = "56";
-    })
-    .catch((err) => {
-      console.error("Error en la respuesta de campañas: ", err);
-    });
-});
-
-watch(idSeleccionado, (nuevoId) => {
-  const campana = lasCampanas.value.find((c) => c.id == nuevoId);
-  if (campana) {
-    nombreArtista.value = campana.artista;
-    nombreLanzamiento.value = campana.nombre_lanzamiento;
-    nombreTipoLanzamiento.value = campana.tipo_de_lanzamiento;
-    nombreGenero.value = campana.music_genre;
-    nombreFirma.value = campana.sender_name || "Dr Yvan";
-  }
-});
-
-function construirObjeto() {
-  if (!idSeleccionado.value || !tipoArchivo.value || !enlaceArchivo.value)
-    return;
-  if (tipoArchivo.value === "ficha" && !idioma.value) return;
-
-  return {
-    campana_id: idSeleccionado.value,
-    tipo: tipoArchivo.value,
-    idioma: tipoArchivo.value === "ficha" ? idioma.value : null,
-    url: enlaceArchivo.value,
-  };
-}
-
-/* ACTUALIZAR TABLA */
-function obtenerArchivos() {
-  fetch(`${API}/archivos/conex-archivos.php`)
-    .then((r) => r.json())
-    .then((json) => (losArchivos.value = json));
-}
-
-function guardarArchivo() {
-  const archivo = construirObjeto();
-  if (!archivo) return;
-
-  fetch(`${API}/archivos/enviar-archivos.php`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(archivo),
-  })
-    .then((res) =>
-      res.ok ? res.json() : Promise.reject("Error en l respuesta"),
-    )
-    .then((data) => {
-      // console.log('Respuesta del backend:', data);
-      obtenerArchivos();
-      losArchivos.value.push({
-        ...data,
-        campaña_id: data.campana_id,
-      });
-
-      //  ejecutar esto si todo salió bien
-      const modal = bootstrap.Modal.getInstance(
-        document.getElementById("modalArchivo"),
-      );
-      modal.hide();
-
-      tipoArchivo.value = "";
-      idioma.value = "";
-      enlaceArchivo.value = "";
-
-      mostrarToast("Archivo agregado con éxito");
-    })
-    .catch((err) => {
-      console.error("Error al guardar", err);
-      mostrarToastError("Error al guardar el archivo");
-    });
-
-  console.log("Objeto listo para enviar:", archivo);
-}
-
-const objetoCompleto = computed(() => {
-  return (
-    idSeleccionado.value &&
-    tipoArchivo.value &&
-    enlaceArchivo.value &&
-    (tipoArchivo.value !== "ficha" || idioma.value)
-  );
-});
-
-const objetoEditarCompleto = computed(() => {
-  return (
-    tipoEditar.value &&
-    urlEditar.value &&
-    (tipoEditar.value !== "ficha" || idiomaEditar.value)
-  );
-});
-
-// TABLA DE ARCHIVOS
-
-onMounted(() => {
-  fetch(`${API}/archivos/conex-archivos.php`)
-    .then((response) => {
-      if (!response.ok) {
-        throw new Error("Error al traer campañas: " + response.status);
-      }
-      return response.json();
-    })
-    .then((json) => {
-      console.log("Aqui los archivos cargadas: ", json);
-      losArchivos.value = json;
-    })
-    .catch((err) => {
-      console.error("Error en la respuesta de archivos: ", err);
-    });
-});
-
-const archivosFiltrados = computed(() => {
-  return losArchivos.value.filter(
-    (a) => a["campaña_id"] == idSeleccionado.value,
-  );
-});
 
 /*  toasts */
 
@@ -638,231 +420,330 @@ function mostrarToastError(mensaje) {
 </script>
 
 <style scoped>
-.container-archivos {
-  max-width: 98% !important;
-  /* padding: 50px 10px 10px; */
-  border-radius: 25px;
-  box-shadow: 2px -4px 12px var(--medium-echo);
-  margin: auto !important;
-  padding: auto !important;
-  box-sizing: border-box;
+.archivos {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
 }
 
-.info-box {
-  /* border: 1px solid red; */
-  padding-left: 0.5rem;
+.lista-archivos {
+  flex: 1;
+  min-width: 0;
 }
 
-.info-box span {
-  color: var(--light-echo);
+.lanzamiento {
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+  margin-bottom: 16px;
 }
 
-#modalArchivo,
-#modalEditar,
-#modalConfirmarEliminar {
-  backdrop-filter: blur(2px) saturate(130%);
-  background-color: rgba(8, 47, 56, 0.322);
+.elegir {
+  flex: 1;
+  min-width: 0;
 }
 
-#modalConfirmarEliminar {
-  padding-inline: 0;
+.elegir label,
+.elegir p {
+  margin: 0;
+  color: var(--medium-echo);
 }
 
-#modalConfirmarEliminar .form-actions {
-  padding-right: 0.5rem;
+.elegir p {
+  font-size: 1.05rem;
 }
 
-#modalConfirmarEliminar .text-dark {
-  /* padding-inline: 1rem; */
-  padding-bottom: 1rem;
+.elegir select {
+  max-width: 460px;
+  min-height: 50px;
+  margin: 4px 0;
+  font-size: 1.3rem;
+  font-weight: 700;
 }
 
-#modalArchivo input,
-select {
-  background-color: var(--dark-echo);
-  color: var(--bright-echo);
-}
-
-#modalArchivo input:focus,
-#modalArchivo select:focus {
-  outline: none;
-  border: 1px solid var(--confirm-echo);
-  background-color: var(--dark-echo);
-  color: var(--bright-echo);
-  box-shadow: 0 0 0 2px rgba(100, 200, 255, 0.2);
-}
-
-#modalEditar input,
-select {
-  background-color: var(--dark-echo);
-  color: var(--bright-echo);
-}
-
-#modalEditar input:focus,
-#modalEditar select:focus {
-  outline: none;
-  border: 1px solid var(--confirm-echo);
-  background-color: var(--dark-echo);
-  color: var(--bright-echo);
-  box-shadow: 0 0 0 2px rgba(100, 200, 255, 0.2);
-}
-
-.div-selector {
-  padding: 1rem 2rem;
-  border-radius: 20px;
-  box-shadow: 4px 4px 18px var(--dark-echo);
-  transition: background 1s ease;
-}
-
-.tit-select {
-  background: linear-gradient(
-    135deg,
-    var(--dark-echo) 65%,
-    var(--medium-echo) 100%
-  );
-  box-shadow:
-    4px 4px 18px rgba(55, 77, 95, 0.4),
-    inset 0 1px 0 rgba(203, 213, 223, 0.1);
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  position: relative;
+.lista-archivos ul {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--linea-echo);
+  border-radius: 12px;
+  background: white;
+  list-style: none;
   overflow: hidden;
 }
 
-.tit-select::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(203, 213, 223, 0.1),
-    transparent
-  );
-  transition: left 0.6s ease;
+.lista-archivos li {
+  display: flex;
+  align-items: center;
+  min-height: 76px;
+  padding: 0 10px 0 20px;
+  border-bottom: 1px solid var(--linea-echo);
 }
 
-.tit-select:hover {
-  background: linear-gradient(
-    135deg,
-    var(--dark-echo) 45%,
-    var(--medium-echo) 85%,
-    var(--light-echo) 100%
-  );
-  box-shadow:
-    6px 6px 25px rgba(55, 77, 95, 0.6),
-    inset 0 1px 0 rgba(203, 213, 223, 0.2),
-    0 0 20px rgba(111, 139, 162, 0.3);
-  /* transform: translateY(-2px); */
+.lista-archivos li:last-child {
+  border-bottom: 0;
 }
 
-.tit-select:hover::before {
-  left: 100%;
-}
-
-label {
-  color: var(--light-echo);
-  font-size: 1.1rem;
-}
-
-.div-selector select {
-  background-color: var(--dark-echo);
-  margin-block: 0.5rem;
-  color: var(--light-echo);
-  border: 1px solid var(--medium-echo);
-  font-size: 1rem;
-  border-radius: 8px;
-}
-
-.div-selector select:focus {
-  background-color: var(--dark-echo);
-  color: var(--bright-echo);
-  box-shadow: 0px 0px 4px var(--light-echo);
-  border: none;
-}
-
-.los-archivos {
-  background: var(--light-echo);
-  border: 1px solid var(--dark-echo);
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-.los-archivos:hover {
-  box-shadow:
-    6px 6px 25px rgba(55, 77, 95, 0.6),
-    inset 0 1px 0 rgba(203, 213, 223, 0.2),
-    0 0 20px rgba(111, 139, 162, 0.3);
-  transform: translateY(-2px);
-}
-
-.los-archivos table {
-  border-radius: 15px;
-  overflow: hidden;
-  box-shadow: 2px -4px 12px var(--dark-echo);
-  max-width: 100%;
-  min-height: 50vh !important;
-}
-
-.los-archivos label {
+.lista-archivos li > i {
   color: var(--dark-echo);
+  font-size: 1.75rem;
+}
+
+.datos {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+}
+
+.datos strong {
+  display: block;
   font-size: 1.2rem;
 }
 
-tr {
-  border-bottom: 0.1rem solid var(--medium-echo);
-  background-color: var(--dark-echo);
-  color: var(--light-echo);
+.datos span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
 }
 
-td {
+.lista-archivos li > a,
+.lista-archivos li > button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 48px;
+  border: 0;
+  border-radius: 8px;
   background: none;
-  color: var(--light-echo);
+  color: var(--dark-echo);
+  font-size: 1.4rem;
 }
 
-a {
-  color: var(--bright-echo);
-  text-decoration: none;
+.lista-archivos li > .borrar {
+  color: var(--cta-echo);
 }
 
-/* modal body */
-.text-dark {
-  background-color: var(--dark-echo);
+.lista-archivos li > a:hover,
+.lista-archivos li > button:hover {
+  background: var(--fondo-echo);
 }
 
-.cont-button {
-  box-sizing: border-box !important;
-  margin-top: 0;
-  position: relative !important;
+.sin-archivos {
+  padding: 48px 24px;
+  color: var(--medium-echo);
+  font-size: 1.1rem;
+  text-align: center;
 }
 
-body.modal-open {
-  overflow-x: hidden !important;
+.sin-archivos i {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 2.4rem;
 }
 
-.form-actions,
-.modal-footer {
-  margin-top: 1rem;
+.formulario {
+  display: flex;
+  flex: 0 0 440px;
+  flex-direction: column;
+  border: 1px solid var(--linea-echo);
+  border-radius: 12px;
+  background: white;
+  color: var(--tinta-echo);
+  overflow: hidden;
 }
 
-.modal-footer {
-  padding-right: 1rem;
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 20px;
 }
 
-.mod-delete {
-  background-color: var(--light-echo);
+.campos h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
 }
 
-/* responsive */
+.rotulo {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--tinta-echo);
+  font-weight: 600;
+}
 
-@media (min-width: 576px) {
-  .select-files {
-    width: 50% !important;
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.idiomas {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.tipos button,
+.idiomas button {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--linea-echo);
+  border-radius: 12px;
+  background: white;
+  color: var(--tinta-echo);
+  font-weight: 600;
+}
+
+.tipos button {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 84px;
+}
+
+.tipos i {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.idiomas button {
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  text-align: left;
+}
+
+.idiomas span {
+  flex: 1;
+}
+
+.idiomas i {
+  color: var(--confirm-echo);
+}
+
+.tipos button[aria-pressed="true"],
+.idiomas button[aria-pressed="true"] {
+  border-color: var(--dark-echo);
+  background: var(--dark-echo);
+  color: white;
+}
+
+.idiomas button[aria-pressed="true"] i {
+  color: var(--accion-echo);
+}
+
+.enlace {
+  position: relative;
+}
+
+.enlace i {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  transform: translateY(-50%);
+  color: var(--medium-echo);
+  font-size: 1.2rem;
+}
+
+.enlace input {
+  min-height: 50px;
+  padding-left: 44px;
+}
+
+.nota {
+  margin: 8px 0 0;
+  color: var(--medium-echo);
+}
+
+.formulario footer {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--linea-echo);
+}
+
+@media (min-width: 992px) {
+  .archivos {
+    padding: 0 12px;
   }
 
-  .info-box {
-    width: 50% !important;
+  .formulario {
+    position: sticky;
+    top: 72px;
+    max-height: calc(100dvh - 110px);
+  }
+
+  .campos {
+    overflow-y: auto;
+  }
+}
+
+/* celular y tablet: el formulario ocupa toda la pantalla */
+@media (max-width: 991px) {
+  .formulario {
+    position: fixed;
+    inset: 0;
+    z-index: 1040;
+    height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .campos {
+    flex: 1;
+    min-height: 0;
+    padding: 16px;
+    overflow-y: auto;
+  }
+
+  .campos h2 {
+    display: none;
+  }
+
+  .formulario footer {
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 767px) {
+  .archivos {
+    margin-inline: -8px;
+  }
+
+  .lanzamiento {
+    display: block;
+    margin: 0;
+    padding: 12px 16px 14px;
+  }
+
+  .elegir select {
+    max-width: none;
+  }
+
+  /* a mano del pulgar, sobre el menú */
+  .lanzamiento .accion-principal {
+    position: fixed;
+    right: 16px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    z-index: 10;
+    box-shadow: 0 4px 14px rgba(20, 33, 46, 0.3);
+  }
+
+  .lista-archivos ul {
+    margin-bottom: 72px;
+    border-inline: 0;
+    border-radius: 0;
+  }
+
+  .lista-archivos li {
+    padding: 0 6px 0 16px;
+  }
+
+  .lista-archivos li > a,
+  .lista-archivos li > button {
+    width: 44px;
   }
 }
 </style>
