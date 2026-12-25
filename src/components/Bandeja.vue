@@ -390,20 +390,22 @@ const filtroActivo = ref("todos");
 
 const busqueda = ref("");
 
-// null: sin analizar, 0: respuesta programada, 1: respondido, 2: revisión manual
+// null: pendiente, 0: programado, 1: respondido, 2: revisión manual
 const enFiltro = {
   todos: () => true,
   revision: (m) => m.estado === 2,
-  espera: (m) => m.estado === 0 || m.estado === null,
+  programados: (m) => m.estado === 0,
   respondidos: (m) => m.estado === 1,
+  pendientes: (m) => m.estado === null,
 };
 
 const filtros = computed(() =>
   [
     { clave: "todos", nombre: "Todos", icono: "bi-inbox" },
     { clave: "revision", nombre: "Revisión", icono: "bi-search" },
-    { clave: "espera", nombre: "En espera", icono: "bi-clock" },
+    { clave: "programados", nombre: "Programados", icono: "bi-clock" },
     { clave: "respondidos", nombre: "Respondidos", icono: "bi-check2-all" },
+    { clave: "pendientes", nombre: "Pendientes", icono: "bi-hourglass-split" },
   ].map((f) => ({
     ...f,
     total: mensajesRecibidos.value.filter(enFiltro[f.clave]).length,
@@ -412,11 +414,11 @@ const filtros = computed(() =>
 
 const estadoDe = (m) =>
   ({
-    0: { nombre: "En espera", icono: "bi-clock", clase: "programado" },
+    0: { nombre: "Programado", icono: "bi-clock", clase: "programado" },
     1: { nombre: "Respondido", icono: "bi-check2-all", clase: "respondido" },
-    2: { nombre: "Revisión", icono: "bi-search", clase: "requiere-revision" },
+    2: { nombre: "Requiere revisión", icono: "bi-search", clase: "requiere-revision" },
   })[m.estado] || {
-    nombre: "Sin analizar",
+    nombre: "Pendiente",
     icono: "bi-hourglass-split",
     clase: "pendiente",
   };
@@ -858,13 +860,14 @@ function mostrarToastError(mensaje) {
 
 .filtros-estado {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px;
 }
 
 .filtros-estado button {
   --color-estado: var(--dark-echo);
-  min-height: 62px;
+  grid-column: span 2;
+  min-height: 58px;
   padding: 4px 0 6px;
   border: 1.5px solid var(--linea-echo);
   border-radius: 10px;
@@ -889,7 +892,11 @@ function mostrarToastError(mensaje) {
   --color-estado: var(--cta-echo);
 }
 
-.filtros-estado .espera {
+.filtros-estado button:nth-child(n + 4) {
+  grid-column: span 3;
+}
+
+.filtros-estado .programados {
   --color-estado: var(--confirm-echo);
 }
 
@@ -897,10 +904,19 @@ function mostrarToastError(mensaje) {
   --color-estado: var(--medium-echo);
 }
 
+.filtros-estado .pendientes {
+  --color-estado: var(--alert-echo);
+}
+
 .filtros-estado button[aria-pressed="true"] {
   border-color: var(--color-estado);
   background: var(--color-estado);
   color: white;
+}
+
+.filtros-estado .pendientes[aria-pressed="true"],
+.filtros-estado .pendientes[aria-pressed="true"] i {
+  color: var(--dark-echo);
 }
 
 .filtros-estado button[aria-pressed="true"] i {
