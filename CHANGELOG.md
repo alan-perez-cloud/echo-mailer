@@ -10,6 +10,10 @@ Diseño nuevo para celular, tablet y computador. En la bandeja se puede editar l
 
 Las cuentas de envío tienen su propia pantalla y sus contraseñas se guardan cifradas.
 
+Cada cuenta se puede probar con un botón, que envía un correo a la misma cuenta. También se prueba sola al lanzar y antes de cada lote: si falla, la campaña se pausa y queda escrito el motivo.
+
+Estilo nuevo, Escenario: azul noche con luz dorada, paneles de cristal y letras propias.
+
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 
 ## 3.0.0, 17 de febrero de 2026: Orden por secciones y tareas automáticas

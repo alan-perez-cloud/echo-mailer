@@ -132,7 +132,15 @@
                 {{ cuenta.sender_name }}
               </option>
             </select>
-            <router-link to="/cuentas">Administrar cuentas de envío</router-link>
+            <div class="linea-cuenta">
+              <template v-if="signature">
+                <EstadoCuenta :cuenta="cuentaElegida" />
+                <BotonProbar :key="signature" :probar="probarElegida" />
+              </template>
+              <router-link to="/cuentas" class="chico">
+                <i class="bi bi-envelope-at" aria-hidden="true"></i> Administrar cuentas de envío
+              </router-link>
+            </div>
           </div>
 
           <div class="col-md-6 mb-3">
@@ -588,6 +596,9 @@
 </template>
 
 <script setup>
+import BotonProbar from "@/components/BotonProbar.vue";
+import EstadoCuenta from "@/components/EstadoCuenta.vue";
+import { probarCuenta } from "@/cuentas";
 import { API } from "@/api";
 import { ref, computed, onMounted, watch } from "vue";
 import "@/assets/toggle-style.css";
@@ -626,6 +637,17 @@ const mensajePreview = ref("");
 const campagne = ref(""); //   input 1
 const lancement = ref(""); //   select 1
 const signature = ref("");
+
+const cuentaElegida = computed(() =>
+  enviadoresEmails.value.find((c) => c.id == signature.value),
+);
+const probarElegida = () =>
+  probarCuenta(signature.value)
+    .then((r) => cargarCuentas().then(() => !r.fallo))
+    .catch((e) => {
+      mostrarToastError(e.message);
+      return false;
+    });
 const nomLancement = ref("");
 const pays = ref(""); //   input 3
 
@@ -676,7 +698,7 @@ const formularioCompleto = computed(() => {
   );
 });
 
-onMounted(() => {
+const cargarCuentas = () =>
   fetch(`${API}/enviador/get_email_accounts.php`)
     .then((response) => {
       if (!response.ok) {
@@ -691,7 +713,7 @@ onMounted(() => {
     .catch((err) => {
       console.error("Error en la respuesta de enviadores: ", err);
     });
-});
+onMounted(cargarCuentas);
 
 watch(formularioCompleto, (nuevo) => {
   console.log("formularioCompleto:", nuevo, "tipo:", typeof nuevo);

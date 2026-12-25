@@ -1,6 +1,9 @@
 <template>
   <div class="archivos">
     <section class="lista-archivos">
+      <button type="button" class="chico volver" @click="volver">
+        <i class="bi bi-arrow-left" aria-hidden="true"></i> Volver
+      </button>
       <div class="lanzamiento">
         <h1>Cuentas de envío</h1>
         <button type="button" class="accion-principal" @click="abrir()">
@@ -15,6 +18,8 @@
             <strong>{{ c.sender_name }}</strong>
             <span>{{ c.email }}</span>
           </div>
+          <EstadoCuenta :cuenta="c" />
+          <BotonProbar :probar="() => probarGuardada(c)" />
           <button type="button" :aria-label="`Editar ${c.sender_name}`" @click="abrir(c)">
             <i class="bi bi-pencil" aria-hidden="true"></i>
           </button>
@@ -75,34 +80,29 @@
             </option>
           </select>
         </div>
-        <template v-if="proveedor === 'otro'">
-          <div>
-            <label class="rotulo" for="smtp">Servidor de envío (SMTP) y puerto</label>
-            <div class="par">
-              <input id="smtp" v-model="cuenta.smtp_host" class="form-control" required />
-              <input v-model="cuenta.smtp_port" type="number" class="form-control" aria-label="Puerto SMTP" required />
-            </div>
+        <div>
+          <label class="rotulo" for="smtp">Servidor de envío (SMTP) y puerto</label>
+          <div class="par">
+            <input id="smtp" v-model="cuenta.smtp_host" class="form-control" required />
+            <input v-model="cuenta.smtp_port" type="number" class="form-control" aria-label="Puerto SMTP" required />
           </div>
-          <div>
-            <label class="rotulo" for="cifrado">Seguridad del envío</label>
-            <select id="cifrado" v-model="cuenta.encryption" class="form-select">
-              <option value="tls">TLS, casi siempre puerto 587</option>
-              <option value="ssl">SSL, casi siempre puerto 465</option>
-            </select>
+        </div>
+        <div>
+          <label class="rotulo" for="cifrado">Seguridad del envío</label>
+          <select id="cifrado" v-model="cuenta.encryption" class="form-select">
+            <option value="tls">TLS, casi siempre puerto 587</option>
+            <option value="ssl">SSL, casi siempre puerto 465</option>
+          </select>
+        </div>
+        <div>
+          <label class="rotulo" for="imap">Servidor de lectura (IMAP) y puerto</label>
+          <div class="par">
+            <input id="imap" v-model="cuenta.imap_host" class="form-control" required />
+            <input v-model="cuenta.imap_port" type="number" class="form-control" aria-label="Puerto IMAP" required />
           </div>
-          <div>
-            <label class="rotulo" for="imap">Servidor de lectura (IMAP) y puerto</label>
-            <div class="par">
-              <input id="imap" v-model="cuenta.imap_host" class="form-control" required />
-              <input v-model="cuenta.imap_port" type="number" class="form-control" aria-label="Puerto IMAP" required />
-            </div>
-          </div>
-        </template>
+        </div>
 
-        <button type="button" class="accion-secundaria" :disabled="ocupado" @click="probar">
-          <i class="bi bi-plug" aria-hidden="true"></i>
-          {{ ocupado === "probar" ? "Probando..." : "Probar conexión" }}
-        </button>
+        <BotonProbar class="probar-formulario" texto="Probar conexión" :probar="probar" />
         <p v-if="prueba" class="prueba" :class="prueba.bien ? 'bien' : 'mal'" role="status">
           {{ prueba.texto }}
         </p>
@@ -110,7 +110,7 @@
 
       <footer>
         <button type="button" class="accion-secundaria" @click="router.back()">Cancelar</button>
-        <button type="submit" class="accion-principal" :disabled="!!ocupado">
+        <button type="submit" class="accion-principal" :disabled="ocupado">
           <i class="bi bi-check-lg" aria-hidden="true"></i> Guardar
         </button>
       </footer>
@@ -190,91 +190,84 @@
 </template>
 
 <script setup>
-import { API } from "@/api";
 import { computed, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import BotonProbar from "@/components/BotonProbar.vue";
+import EstadoCuenta from "@/components/EstadoCuenta.vue";
+import { pedirCuentas, probarCuenta } from "@/cuentas";
 
 const proveedores = {
   gmail: { nombre: "Gmail", smtp_host: "smtp.gmail.com", smtp_port: 587, encryption: "tls", imap_host: "imap.gmail.com", imap_port: 993 },
   zoho: { nombre: "Zoho", smtp_host: "smtp.zoho.com", smtp_port: 465, encryption: "ssl", imap_host: "imap.zoho.com", imap_port: 993 },
-  otro: { nombre: "Otro" },
+  otro: { nombre: "Otro", smtp_host: "", smtp_port: "", imap_host: "" },
 };
 
 const route = useRoute();
 const router = useRouter();
 const cuentas = ref([]);
 const cuenta = ref(null);
-const proveedor = ref("gmail");
-const ocupado = ref("");
+
+// el servicio sale del servidor de envío; al elegir otro se llenan los datos
+const proveedor = computed({
+  get: () =>
+    Object.keys(proveedores).find((p) => proveedores[p].smtp_host === cuenta.value?.smtp_host) ||
+    "otro",
+  set: (p) => {
+    const { nombre, ...servidor } = proveedores[p];
+    Object.assign(cuenta.value, servidor);
+  },
+});
+const ocupado = ref(false);
 const prueba = ref(null);
 const titulo = computed(() => (cuenta.value?.id ? "Editar cuenta" : "Agregar cuenta"));
 
-const pedir = (datos) =>
-  fetch(
-    `${API}/enviador/cuentas.php`,
-    datos && {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(datos),
-    },
-  )
-    .then((r) => r.json())
-    .then((r) => {
-      if (r.error) throw new Error(r.error);
-      return r;
-    });
-
-const cargar = () => pedir().then((r) => (cuentas.value = r));
+const cargar = () => pedirCuentas().then((r) => (cuentas.value = r));
 onMounted(() => cargar().catch((e) => mostrarToastError(e.message)));
 
 const abrir = (c = null) => {
-  cuenta.value = { encryption: "tls", imap_port: 993, ...c, password: "" };
-  proveedor.value = !c
-    ? "gmail"
-    : Object.keys(proveedores).find((p) => proveedores[p].smtp_host === c.smtp_host) || "otro";
+  const { nombre, ...gmail } = proveedores.gmail;
+  cuenta.value = { ...gmail, ...c, password: "" };
   prueba.value = null;
   if (!route.query.ver) router.push({ query: { ver: "cuenta" } });
 };
-watch([cuenta, proveedor], () => (prueba.value = null), { deep: true });
+watch(cuenta, () => (prueba.value = null), { deep: true });
 
-const datos = () => {
-  const { nombre, ...servidor } = proveedores[proveedor.value];
-  // al editar sin cambiar de servicio se respetan los puertos guardados
-  const guardada = cuentas.value.find((c) => c.id === cuenta.value.id);
-  const mismo = guardada?.smtp_host === servidor.smtp_host;
-  return { ...cuenta.value, ...(mismo ? {} : servidor) };
-};
+const volver = () =>
+  window.history.state?.back ? router.back() : router.push("/enviador-alterno");
 
-const probar = () => {
-  ocupado.value = "probar";
-  pedir({ accion: "probar", ...datos() })
+const probarGuardada = (c) =>
+  probarCuenta(c.id)
+    .then((r) => cargar().then(() => !r.fallo))
+    .catch((e) => {
+      mostrarToastError(e.message);
+      return false;
+    });
+
+const probar = () =>
+  pedirCuentas({ accion: "probar", ...cuenta.value })
     .then((r) => {
       prueba.value = {
-        bien: r.envio && r.lectura,
-        texto:
-          r.envio && r.lectura
-            ? "Funciona: puede enviar y leer respuestas."
-            : r.envio
-              ? "Puede enviar, pero no leer las respuestas. Revisa que IMAP esté activado."
-              : r.lectura
-                ? "Puede leer, pero no enviar. Revisa el servidor de envío."
-                : "No se pudo entrar. Revisa el correo y la contraseña.",
+        bien: !r.fallo,
+        texto: r.fallo || "Funciona: envió un correo de prueba a esta misma cuenta y puede leer.",
       };
+      cargar();
+      return !r.fallo;
     })
-    .catch((e) => (prueba.value = { bien: false, texto: e.message }))
-    .finally(() => (ocupado.value = ""));
-};
+    .catch((e) => {
+      prueba.value = { bien: false, texto: e.message };
+      return false;
+    });
 
 const guardar = () => {
-  ocupado.value = "guardar";
-  pedir({ accion: "guardar", ...datos() })
+  ocupado.value = true;
+  pedirCuentas({ accion: "guardar", ...cuenta.value })
     .then(cargar)
     .then(() => {
       router.back();
       mostrarToast("Cuenta guardada ✓");
     })
     .catch((e) => mostrarToastError(e.message))
-    .finally(() => (ocupado.value = ""));
+    .finally(() => (ocupado.value = false));
 };
 
 const porBorrar = ref(null);
@@ -289,7 +282,7 @@ const pedirBorrar = (c) => {
 };
 const borrar = () => {
   modal().hide();
-  pedir({ accion: "borrar", id: porBorrar.value.id })
+  pedirCuentas({ accion: "borrar", id: porBorrar.value.id })
     .then(cargar)
     .then(() => mostrarToast("Cuenta borrada ✓"))
     .catch((e) => mostrarToastError(e.message));
@@ -474,6 +467,10 @@ function mostrarToastError(mensaje) {
 .campos input,
 .campos select {
   min-height: 48px;
+}
+
+.probar-formulario {
+  align-self: flex-start;
 }
 
 .prueba {

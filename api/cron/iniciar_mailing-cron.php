@@ -48,6 +48,12 @@ if (!$campana) {
 
 $idCampana = $campana['id'];
 
+// antes de cada lote se comprueba la cuenta: si falla, la campaña se pausa y no sale nada
+if (!cuentaLista($connec, $idCampana)) {
+    echo json_encode(['mensaje' => 'La cuenta de envío falla, la campaña quedó en pausa']);
+    exit;
+}
+
 // ============================================
 // traer credenciales smtp
 // ============================================
@@ -154,6 +160,8 @@ foreach($contactos as $contacto){
 $mail = new PHPMailer(true);
 // un correo que falla 3 veces queda como fallido (2) y la campaña sigue
 const MAX_INTENTOS = 3;
+// tantos rechazos seguidos ya no son cosa de los contactos: se pausa la campaña
+const MAX_SEGUIDOS = 3;
 
 function conectaSmtp($mail) {
     try {
@@ -165,6 +173,7 @@ function conectaSmtp($mail) {
 
 $enviados = [];
 $errores = [];
+$seguidos = 0;
 $isGmail = strpos($credenciales['smtp_host'],'gmail.com')!==false;
 $pausaEnvio = $isGmail?2:1;
 $loteSize = $isGmail?10:20;
@@ -192,6 +201,7 @@ try{
             $mail->Subject = $item['asunto'];
             $mail->Body = $item['mensaje'];
             if($mail->send()){
+                $seguidos = 0;
                 $enviados[] = ['email'=>$item['destinatario'],'nombre'=>$item['nombre']];
                 // actualizar estado a enviado
                 $sqlUpdate = "UPDATE enviados SET estado=1 WHERE id=?";
@@ -206,9 +216,15 @@ try{
             $errores[]=['email'=>$item['destinatario'],'error'=>$e->getMessage()];
             registrarLog($connec, 'envio', 'error', $idCampana, $item['id_contacto'], $item['destinatario'].': '.$e->getMessage());
 
-            // sin conexión el fallo no es del contacto: parar y seguir en la próxima pasada
+            // sin conexión el fallo no es del contacto: se pausa y el resto sigue pendiente
             if (!conectaSmtp($mail)) {
-                registrarLog($connec, 'envio', 'error', $idCampana, null, 'Sin conexión con el servidor de correo, el resto sigue pendiente');
+                $motivo = motivoDeFallo($mail->ErrorInfo, $credenciales['smtp_host'], $credenciales['smtp_port']);
+                pausarPorFallo($connec, $idCampana, "Se cortó el envío: $motivo");
+                break;
+            }
+            if (++$seguidos >= MAX_SEGUIDOS) {
+                $detalle = mb_substr($e->getMessage(), 0, 200);
+                pausarPorFallo($connec, $idCampana, "$seguidos correos seguidos rechazados. $detalle");
                 break;
             }
             $stmtFallo = $connec->prepare("UPDATE enviados SET intentos = intentos + 1, estado = IF(intentos >= ?, 2, 0) WHERE id = ?");
@@ -223,7 +239,7 @@ try{
         }
     }
 }catch(Exception $e){
-    registrarLog($connec, 'envio', 'error', $idCampana, null, 'SMTP: '.$mail->ErrorInfo);
+    pausarPorFallo($connec, $idCampana, 'SMTP: '.$mail->ErrorInfo);
     error_log("Error SMTP general: ".$mail->ErrorInfo);
     $errores[]=['error'=>$mail->ErrorInfo];
 }

@@ -68,7 +68,7 @@
             :disabled="!datos"
             @click="exportarPDF"
           >
-            Exportar PDF
+            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Exportar PDF
           </button>
         </div>
       </div>

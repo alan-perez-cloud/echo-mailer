@@ -9,14 +9,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/../config/cifrado.php';
-
-use PHPMailer\PHPMailer\PHPMailer;
+require __DIR__ . '/../config/probar_cuenta.php';
 
 function buscarCuenta($con, $id) {
     $stmt = $con->prepare("SELECT * FROM email_accounts WHERE id = ?");
     $stmt->execute([$id]);
     return $stmt->get_result()->fetch_assoc() ?: throw new RuntimeException('Esa cuenta ya no existe');
+}
+
+function mismaConexion($antes, $c, $clave) {
+    foreach (['email', 'smtp_host', 'smtp_port', 'imap_host', 'imap_port', 'encryption'] as $campo) {
+        if ($antes[$campo] != $c[$campo]) {
+            return false;
+        }
+    }
+    return descifrar($antes['password']) === $clave;
 }
 
 function validarCuenta($con, $d) {
@@ -53,31 +60,6 @@ function validarCuenta($con, $d) {
     return [$c, $clave];
 }
 
-function probarCuenta($c, $clave) {
-    $mail = new PHPMailer(true);
-    $mail->isSMTP();
-    $mail->Host = $c['smtp_host'];
-    $mail->Port = $c['smtp_port'];
-    $mail->SMTPSecure = $c['encryption'];
-    $mail->SMTPAuth = true;
-    $mail->Username = $c['email'];
-    $mail->Password = $clave;
-    $mail->Timeout = 15;
-    try {
-        $envio = $mail->smtpConnect();
-        $mail->smtpClose();
-    } catch (Exception $e) {
-        $envio = false;
-    }
-    imap_timeout(IMAP_OPENTIMEOUT, 15);
-    $buzon = @imap_open("{{$c['imap_host']}:{$c['imap_port']}/imap/ssl/novalidate-cert}INBOX", $c['email'], $clave, OP_READONLY, 1);
-    imap_errors();
-    if ($buzon) {
-        imap_close($buzon);
-    }
-    return ['ok' => true, 'envio' => (bool) $envio, 'lectura' => (bool) $buzon];
-}
-
 try {
     $con = conectar();
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -86,6 +68,7 @@ try {
             $con->prepare("UPDATE email_accounts SET password = ? WHERE id = ?")->execute([cifrar($c['password']), $c['id']]);
         }
         echo json_encode($con->query("SELECT id, sender_name, email, smtp_host, smtp_port, imap_host, imap_port, encryption,
+            probada_el, prueba_envio, prueba_lectura, prueba_error,
             (SELECT COUNT(*) FROM campañas c WHERE c.id_email_account = ea.id) AS campanas
             FROM email_accounts ea ORDER BY sender_name")->fetch_all(MYSQLI_ASSOC), JSON_UNESCAPED_UNICODE);
         exit;
@@ -99,14 +82,26 @@ try {
             $valores = [...array_values($c), cifrar($clave)];
             $campos = [...array_keys($c), 'password'];
             if ($id) {
-                $con->prepare('UPDATE email_accounts SET ' . implode(' = ?, ', $campos) . ' = ? WHERE id = ?')->execute([...$valores, $id]);
+                // la última prueba deja de valer si cambia algo de la conexión
+                $probada = mismaConexion(buscarCuenta($con, $id), $c, $clave) ? '' : ', probada_el = NULL';
+                $con->prepare('UPDATE email_accounts SET ' . implode(' = ?, ', $campos) . " = ?$probada WHERE id = ?")->execute([...$valores, $id]);
             } else {
                 $con->prepare('INSERT INTO email_accounts (' . implode(', ', $campos) . ') VALUES (?, ?, ?, ?, ?, ?, ?, ?)')->execute($valores);
             }
             echo json_encode(['ok' => true]);
             break;
         case 'probar':
-            echo json_encode(probarCuenta(...validarCuenta($con, $d)));
+            // solo con el id se prueba la cuenta guardada; desde el formulario, lo que está escrito
+            if (!isset($d['email'])) {
+                echo json_encode(probarGuardada($con, buscarCuenta($con, $id)));
+                break;
+            }
+            [$c, $clave] = validarCuenta($con, $d);
+            $resultado = probarCuenta($c, $clave);
+            if ($id && mismaConexion(buscarCuenta($con, $id), $c, $clave)) {
+                guardarPrueba($con, $id, $resultado);
+            }
+            echo json_encode($resultado);
             break;
         case 'borrar':
             $stmt = $con->prepare("SELECT COUNT(*) FROM campañas WHERE id_email_account = ?");

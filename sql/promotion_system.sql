@@ -76,6 +76,7 @@ CREATE TABLE `campañas` (
   `activa` tinyint(1) DEFAULT 1 COMMENT '0=pausada, 1=activa, 2=cerrada, 3=en proceso, 4=en espera',
   `ultima_actualizacion_imap` datetime DEFAULT NULL,
   `programada_para` datetime DEFAULT NULL,
+  `motivo_pausa` varchar(600) DEFAULT NULL COMMENT 'Vacío: no hubo problema',
   `id_email_account` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -94,7 +95,11 @@ CREATE TABLE `email_accounts` (
   `smtp_port` int(11) NOT NULL,
   `imap_host` varchar(150) NOT NULL,
   `imap_port` int(11) NOT NULL,
-  `encryption` varchar(10) NOT NULL DEFAULT 'tls'
+  `encryption` varchar(10) NOT NULL DEFAULT 'tls',
+  `probada_el` datetime DEFAULT NULL COMMENT 'Última prueba de conexión',
+  `prueba_envio` tinyint(1) DEFAULT NULL,
+  `prueba_lectura` tinyint(1) DEFAULT NULL,
+  `prueba_error` varchar(500) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------

@@ -70,6 +70,14 @@
 
               <div class="status-dot active"></div>
               <span class="status-text">{{ textoEstado(c) }}</span>
+              <router-link
+                v-if="c.motivo_pausa"
+                to="/cuentas"
+                class="fallo-cuenta"
+              >
+                <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+                {{ c.motivo_pausa }}
+              </router-link>
 
               <div v-if="c.activa == 4 && c.programada_para" class="cuenta">
                 <div>{{ fechaLarga(c.programada_para) }}</div>
@@ -123,12 +131,13 @@
         </div>
         <div class="modal-body mod-delete">
           ¿Estás seguro de que deseas este cambio de estado?
+          <p v-if="errorCambio" class="text-danger mt-2 mb-0">{{ errorCambio }}</p>
         </div>
         <div class="form-actions d-flex justify-content-end">
           <button class="btn-edark" data-bs-dismiss="modal">Cancelar</button>
 
-          <button class="btn-econf" @click="confirmarCambioEstado">
-            Cambiar
+          <button class="btn-econf" :disabled="cambiando" @click="confirmarCambioEstado">
+            {{ cambiando ? "Probando la cuenta..." : "Cambiar" }}
           </button>
         </div>
       </div>
@@ -190,9 +199,9 @@
             type="datetime-local"
             class="form-control"
           />
-          <p v-if="errorLanzar" class="text-danger">{{ errorLanzar }}</p>
         </div>
-        <div class="form-actions d-flex justify-content-end">
+        <div class="form-actions d-flex flex-wrap justify-content-end">
+          <p v-if="errorLanzar" class="text-danger w-100 mb-1">{{ errorLanzar }}</p>
           <button
             v-if="campanaALanzar.programada_para"
             class="btn-edark"
@@ -202,17 +211,17 @@
           </button>
           <button
             class="btn-edark"
-            :disabled="!fechaLanzamiento"
+            :disabled="!fechaLanzamiento || lanzando"
             @click="enviarLanzamiento({ programada_para: fechaLanzamiento })"
           >
             Programar
           </button>
           <button
             class="btn-econf"
-            :disabled="!contactos.length"
+            :disabled="!contactos.length || lanzando"
             @click="enviarLanzamiento({})"
           >
-            Lanzar ahora
+            {{ lanzando ? "Probando la cuenta..." : "Lanzar ahora" }}
           </button>
         </div>
       </div>
@@ -337,6 +346,8 @@ async function retirarContacto(contacto) {
 const campanaALanzar = ref(null);
 const fechaLanzamiento = ref("");
 const errorLanzar = ref("");
+// mientras el servidor prueba la cuenta de envío
+const lanzando = ref(false);
 
 // solo puede haber una campaña abierta por cuenta de correo
 const campanaQueSeCierra = computed(() =>
@@ -360,6 +371,7 @@ function abrirModalLanzar(campana) {
 
 async function enviarLanzamiento(datos) {
   errorLanzar.value = "";
+  lanzando.value = true;
   try {
     const res = await fetch(
       `${API}/campanas/lanzar_campana.php`,
@@ -379,19 +391,25 @@ async function enviarLanzamiento(datos) {
   } catch (err) {
     console.error("Error:", err);
     errorLanzar.value = "Error de conexión";
+  } finally {
+    lanzando.value = false;
   }
 }
 
 function modalConfirmarPausar(campana) {
   idPendientePausar.value = campana;
+  errorCambio.value = "";
   const modal = new bootstrap.Modal(
     document.getElementById("modalConfirmarPausar"),
   );
   modal.show();
 }
 
-function confirmarCambioEstado() {
-  actualizarActiva(idPendientePausar.value);
+const errorCambio = ref("");
+const cambiando = ref(false);
+
+async function confirmarCambioEstado() {
+  if (!(await actualizarActiva(idPendientePausar.value))) return;
   const modal = bootstrap.Modal.getInstance(
     document.getElementById("modalConfirmarPausar"),
   );
@@ -594,64 +612,26 @@ function cargarCampanas() {
 
 onMounted(cargarCampanas);
 
+// pausar, o reanudar si la cuenta de envío pasa la prueba
 function actualizarActiva(campana) {
-  // si esta activa (1 o 3) y quiere pausar -> estado 0
-  if (campana.activa != 0) {
-    fetch(`${API}/campanas/actualizar_estado.php`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: campana.id, activa: 0 }),
+  errorCambio.value = "";
+  cambiando.value = true;
+  return fetch(`${API}/campanas/actualizar_estado.php`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: campana.id, activa: campana.activa != 0 ? 0 : 1 }),
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      if (!data.success) throw new Error(data.error);
+      campana.activa = data.activa;
+      campana.motivo_pausa = null;
+      return true;
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.success) {
-          campana.activa = 0;
-        } else {
-          alert("Error al pausar campaña");
-        }
-      })
-      .catch((err) => {
-        console.error("Error:", err);
-        alert("Error de conexión");
-      });
-  }
-  // si está pausada (0) y quiere reactivar -> verificar estado
-  else {
-    fetch(
-      `${API}/campanas/verificar_estado_campana.php?campana_id=${campana.id}`,
-    )
-      .then((res) => res.json())
-      .then((data) => {
-        if (!data.success) {
-          alert("Error al verificar estado de campaña");
-          return;
-        }
-
-        const nuevoEstado = data.estado_calculado; // 1 o 3
-
-        //  actualizamos con el estado correcto
-        return fetch(
-          `${API}/campanas/actualizar_estado.php`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ id: campana.id, activa: nuevoEstado }),
-          },
-        )
-          .then((res) => res.json())
-          .then((updateData) => {
-            if (updateData.success) {
-              campana.activa = nuevoEstado;
-            } else {
-              alert("Error al reactivar campaña");
-            }
-          });
-      })
-      .catch((err) => {
-        console.error("Error:", err);
-        alert("Error de conexión");
-      });
-  }
+    .catch((err) => {
+      errorCambio.value = err.message || "Error de conexión";
+    })
+    .finally(() => (cambiando.value = false));
 }
 
 </script>

@@ -14,6 +14,7 @@ import router from './router'
 // al final, para que mande sobre los estilos de cada sección
 import './assets/tema.css'
 import './assets/movil.css'
+import './assets/escenario.css'
 
 const app = createApp(App)
 

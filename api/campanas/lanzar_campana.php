@@ -24,6 +24,13 @@ if (!$id) {
 
 $con = conectar();
 
+// la cuenta se prueba al lanzar y también al programar la fecha
+if (!array_key_exists('programada_para', $data) || $data['programada_para'] !== null) {
+    if ($fallo = falloDeCuenta($con, $id)) {
+        responder(['success' => false, 'error' => $fallo]);
+    }
+}
+
 // sin programada_para: lanzar ahora
 if (!array_key_exists('programada_para', $data)) {
     responder(lanzarCampana($con, $id)

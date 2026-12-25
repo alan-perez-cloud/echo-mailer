@@ -27,10 +27,10 @@
           <select
             class="form-select campana"
             aria-label="Campaña"
-            :value="campaniaActiva"
+            :value="campaniaActiva ?? ''"
             @change="abrirBandeja($event.target.value)"
           >
-            <option :value="null" disabled>Elige una campaña</option>
+            <option value="" disabled>Elige una campaña</option>
             <option
               v-for="c in campañasEnviadas.filter((x) => x.activa !== '2')"
               :key="c.id"
