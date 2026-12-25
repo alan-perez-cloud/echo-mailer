@@ -59,6 +59,9 @@
               {{ a.nombre }}
               <i v-if="incluye[a.tipo]" aria-hidden="true" class="bi bi-check-circle-fill visto"></i>
             </button>
+            <button type="button" class="adjuntar" @click="selector.click()">
+              <i class="bi bi-paperclip" aria-hidden="true"></i> Adjuntar archivo
+            </button>
           </div>
           <p v-if="faltantes" class="nota">
             Sin enlace en Archivos: {{ faltantes }}.
@@ -74,10 +77,6 @@
               </button>
             </li>
           </ul>
-          <button type="button" class="adjuntar" @click="selector.click()">
-            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> Adjuntar un
-            archivo
-          </button>
           <input
             ref="selector"
             type="file"
@@ -352,7 +351,6 @@ textarea:focus {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  max-width: 420px;
 }
 
 .adjuntos button {
@@ -422,24 +420,16 @@ textarea:focus {
   color: var(--tinta-echo);
 }
 
-.adjuntar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.adjuntos .adjuntar {
+  grid-column: 1 / -1;
+  flex-direction: row;
   gap: 8px;
-  width: 100%;
-  max-width: 420px;
-  min-height: 50px;
-  margin-top: 12px;
-  border: 2px dashed var(--borde-campo-echo);
-  border-radius: 12px;
-  background: var(--fondo-echo);
+  min-height: 48px;
   color: var(--dark-echo);
-  font-weight: 600;
 }
 
-.adjuntar i {
-  font-size: 1.3rem;
+.adjuntos .adjuntar i {
+  font-size: 1.2rem;
 }
 
 .aviso {
@@ -460,6 +450,45 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* tablet y computador: archivos en una sola línea */
+@media (min-width: 576px) {
+  .adjuntos {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .adjuntos button,
+  .adjuntos .adjuntar {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-width: 1px;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+
+  .adjuntos i,
+  .adjuntos .adjuntar i {
+    font-size: 1.1rem;
+  }
+
+  .adjuntos .visto {
+    position: static;
+    font-size: 1rem;
+  }
+
+  .adjuntos .adjuntar {
+    border-color: transparent;
+    background: none;
+    font-weight: 600;
+  }
+
+  .adjuntos .adjuntar:hover {
+    background: var(--fondo-echo);
+  }
+}
+
 /* celular y tablet: el mensaje ocupa toda la pantalla */
 @media (max-width: 991px) {
   .mensaje-abierto {
@@ -471,11 +500,6 @@ button:focus-visible {
 
   .cuerpo {
     padding: 16px;
-  }
-
-  .adjuntos,
-  .adjuntar {
-    max-width: none;
   }
 
   .respondiendo h2 {

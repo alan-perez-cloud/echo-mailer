@@ -905,7 +905,7 @@ function mostrarToastError(mensaje) {
 }
 
 .filtros-estado .pendientes {
-  --color-estado: var(--alert-echo);
+  --color-estado: var(--accion-echo);
 }
 
 .filtros-estado button[aria-pressed="true"] {
