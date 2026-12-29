@@ -112,8 +112,7 @@ function esperarA($que, $limite, $fallo) {
 // Devuelve el nombre del archivo creado
 function crearPdf($campana, $idioma, $grupo) {
     $url = direccionPanel() . "/ficha-pdf/$campana/$idioma";
-    $nombre = trim(preg_replace('/[^A-Za-z0-9]+/', '-', iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $grupo) ?: ''), '-') ?: 'Ficha';
-    $archivo = substr($nombre, 0, 60) . "-$idioma-" . bin2hex(random_bytes(5)) . '.pdf';
+    $archivo = nombreLimpio($grupo, 'Ficha') . "-$idioma-" . bin2hex(random_bytes(5)) . '.pdf';
     // perfil aparte, para no chocar con el navegador que esté abierto
     $perfil = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'echo-pdf-' . bin2hex(random_bytes(5));
     $orden = [

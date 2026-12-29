@@ -12,4 +12,4 @@ CREATE TABLE IF NOT EXISTS `fichas` (
   UNIQUE KEY `ficha_idioma` (`id_campaña`, `idioma`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
-ALTER TABLE `logs` MODIFY `tarea` enum('envio','imap','clasificacion','respuesta','ficha') NOT NULL;
+ALTER TABLE `logs` MODIFY `tarea` enum('envio','imap','clasificacion','respuesta','ficha','archivo') NOT NULL;

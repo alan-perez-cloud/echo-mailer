@@ -13,6 +13,7 @@ require __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/groq_fichas.php';
 require __DIR__ . '/../config/pdf_ficha.php';
+require __DIR__ . '/../config/subidos.php';
 
 const CARPETA_FOTOS = __DIR__ . '/fotos/';
 
@@ -106,25 +107,27 @@ function traducirFicha($con, $campana, $idioma) {
     }
 }
 
-const RUTA_PDF = '/fichas/pdf/';
-
 // Quita de Archivos las fichas en PDF que ya no valen. Los enlaces puestos a mano no se tocan.
 function quitarPdf($con, $campana, $idioma = null) {
     $stmt = $con->prepare("SELECT id, url FROM archivos WHERE `campaña_id` = ? AND tipo = 'ficha' AND url LIKE ?" . ($idioma ? " AND idioma = ?" : ""));
     $stmt->execute([$campana, '%' . RUTA_PDF . '%', ...($idioma ? [$idioma] : [])]);
     foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $a) {
         $con->prepare("DELETE FROM archivos WHERE id = ?")->execute([$a['id']]);
-        @unlink(CARPETA_PDF . basename($a['url']));
+        borrarSubido($con, $a['url']);
     }
 }
 
 function publicarPdf($con, $campana, $idioma, $grupo) {
     $archivo = crearPdf($campana, $idioma, $grupo);
-    $url = (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off' ? 'http' : 'https') . '://' . $_SERVER['HTTP_HOST']
-        . dirname($_SERVER['SCRIPT_NAME'], 2) . RUTA_PDF . $archivo;
+    $url = direccionApi() . RUTA_PDF . $archivo;
     quitarPdf($con, $campana, $idioma);
-    // un lanzamiento lleva una sola ficha por idioma
-    $con->prepare("DELETE FROM archivos WHERE `campaña_id` = ? AND tipo = 'ficha' AND idioma = ?")->execute([$campana, $idioma]);
+    // un lanzamiento lleva una sola ficha por idioma: si había otra puesta a mano, sale
+    $stmt = $con->prepare("SELECT id, url FROM archivos WHERE `campaña_id` = ? AND tipo = 'ficha' AND idioma = ?");
+    $stmt->execute([$campana, $idioma]);
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $a) {
+        $con->prepare("DELETE FROM archivos WHERE id = ?")->execute([$a['id']]);
+        borrarSubido($con, $a['url']);
+    }
     $con->prepare("INSERT INTO archivos (`campaña_id`, tipo, idioma, url) VALUES (?, 'ficha', ?, ?)")->execute([$campana, $idioma, $url]);
     registrarLog($con, 'ficha', 'ok', $campana, null, "PDF creado: $archivo");
 }

@@ -16,6 +16,8 @@ Estilo nuevo, Escenario: azul noche con luz dorada, paneles de cristal y letras 
 
 Las fichas del artista se crean desde Archivos: se llenan los datos una vez, se copian en los idiomas elegidos y se aprueban una por una. Lo que queda vacío no aparece. Al aprobar cada una se crea su PDF y queda en Archivos.
 
+El audio, el video y las fichas se suben desde Archivos y quedan en el servidor, con el nombre del grupo y del lanzamiento. Los videos muestran una miniatura.
+
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 
 ## 3.0.0, 17 de febrero de 2026: Orden por secciones y tareas automáticas

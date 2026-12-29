@@ -4,7 +4,8 @@ header("Access-Control-Allow-Headers: Content-Type");
 header("Access-Control-Allow-Methods: POST");
 
 
-require_once '../config/conexion.php'; 
+require_once '../config/conexion.php';
+require_once '../config/subidos.php';
 
 // obtener datos JSON
 $input = file_get_contents('php://input');
@@ -28,6 +29,10 @@ if (!$conn) {
   exit;
 }
 
+$antes = $conn->prepare("SELECT url FROM archivos WHERE id = ?");
+$antes->execute([$id]);
+$antes = $antes->get_result()->fetch_assoc()['url'] ?? '';
+
 // Preparar SQL
 if ($tipo === 'ficha') {
   $sql = "UPDATE archivos SET tipo = ?, idioma = ?, url = ? WHERE id = ?";
@@ -41,6 +46,10 @@ if ($tipo === 'ficha') {
 
 // Ejecutar
 if ($stmt->execute()) {
+  // el archivo que ya no se usa no se queda ocupando disco
+  if ($antes !== $url) {
+    borrarSubido($conn, $antes);
+  }
   echo json_encode(['ok' => true]);
 } else {
   echo json_encode(['error' => 'No se pudo actualizar', 'detalle' => $stmt->error]);

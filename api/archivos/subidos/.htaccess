@@ -1,0 +1,9 @@
+# Aquí solo se leen los archivos que van a los medios, y nada de esta carpeta se ejecuta
+Require all denied
+<FilesMatch "\.(wav|flac|mp3|mp4|mov|pdf|jpg)$">
+  Require all granted
+</FilesMatch>
+AddType audio/flac .flac
+AddType audio/wav .wav
+EnableSendfile Off
+EnableMMAP Off

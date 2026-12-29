@@ -36,7 +36,14 @@
 
       <ul v-if="archivosFiltrados.length">
         <li v-for="a in archivosFiltrados" :key="a.id">
-          <i class="bi" :class="tipos[a.tipo].icono" aria-hidden="true"></i>
+          <img
+            v-if="miniaturas[a.id]"
+            class="miniatura"
+            :src="miniaturas[a.id]"
+            alt=""
+            @error="sinMiniatura.push(a.id)"
+          />
+          <i v-else class="bi" :class="tipos[a.tipo].icono" aria-hidden="true"></i>
           <div class="datos">
             <strong>{{ tipos[a.tipo].nombre }}</strong>
             <span v-if="a.tipo === 'ficha'">
@@ -50,7 +57,7 @@
             :aria-label="`Abrir ${nombreDe(a)}`"
             ><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i
           ></a>
-          <button type="button" :aria-label="`Editar ${nombreDe(a)}`" @click="abrir(a)">
+          <button type="button" :aria-label="`Editar ${nombreDe(a)}`" @click="editar(a)">
             <i class="bi bi-pencil" aria-hidden="true"></i>
           </button>
           <button
@@ -74,7 +81,7 @@
     </section>
 
     <!-- en computador se abre al lado; en celular ocupa la pantalla -->
-    <form v-if="formularioAbierto" class="formulario" @submit.prevent="guardar">
+    <form v-if="formularioAbierto" class="formulario" :class="{ subiendo }" @submit.prevent="guardar">
       <header class="barra-volver">
         <button type="button" aria-label="Volver" @click="cerrar">
           <i class="bi bi-arrow-left" aria-hidden="true"></i>
@@ -93,7 +100,8 @@
               :key="clave"
               type="button"
               :aria-pressed="tipo === clave"
-              @click="tipo = clave"
+              :disabled="subiendo"
+              @click="elegirTipo(clave)"
             >
               <i class="bi" :class="t.icono" aria-hidden="true"></i>
               {{ t.corto }}
@@ -109,6 +117,7 @@
               :key="i.codigo"
               type="button"
               :aria-pressed="idioma === i.codigo"
+              :disabled="subiendo"
               @click="idioma = i.codigo"
             >
               <Bandera :idioma="i.codigo" />
@@ -123,7 +132,51 @@
         </div>
 
         <div v-if="tipo">
-          <label class="rotulo" for="enlace">Enlace</label>
+          <span class="rotulo">{{ formatos[tipo].rotulo }}</span>
+          <div v-if="archivo" class="elegido">
+            <div class="fila">
+              <img v-if="vistaPrevia" class="miniatura" :src="vistaPrevia" alt="" />
+              <i v-else class="bi" :class="tipos[tipo].icono" aria-hidden="true"></i>
+              <div>
+                <strong>{{ archivo.name }}</strong>
+                <span>{{ subiendo && hecho ? avance(hecho, archivo.size, inicio) : peso(archivo.size) }}</span>
+              </div>
+              <button type="button" :aria-label="subiendo ? 'Cancelar subida' : 'Quitar archivo'" @click="quitarArchivo">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+              </button>
+            </div>
+            <template v-if="subiendo">
+              <div class="barra" role="progressbar" :aria-valuenow="porcentaje" aria-valuemin="0" aria-valuemax="100">
+                <div :style="{ width: `${porcentaje}%` }"></div>
+              </div>
+              <span class="porciento">{{ porcentaje }} %</span>
+            </template>
+          </div>
+          <label
+            v-else
+            class="soltar"
+            :class="{ encima }"
+            @dragover.prevent="encima = true"
+            @dragleave="encima = false"
+            @drop.prevent="elegirArchivo($event.dataTransfer.files[0])"
+          >
+            <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+            <strong>{{ formatos[tipo].elegir }}</strong>
+            <span>{{ formatos[tipo].tipos }}</span>
+            <input
+              type="file"
+              :accept="formatos[tipo].acepta.join()"
+              @change="elegirArchivo($event.target.files[0])"
+            />
+          </label>
+          <p v-if="subiendo" class="nota">
+            <i class="bi bi-info-circle" aria-hidden="true"></i> No cierres la página hasta que termine de subir.
+          </p>
+          <p v-if="falloArchivo" class="nota aviso" role="alert">{{ falloArchivo }}</p>
+        </div>
+
+        <div v-if="tipo && !archivo">
+          <label class="o-enlace" for="enlace">o usa un enlace</label>
           <div class="enlace">
             <i class="bi bi-link-45deg" aria-hidden="true"></i>
             <input
@@ -132,9 +185,11 @@
               type="url"
               class="form-control"
               placeholder="Pega aquí el enlace"
-              required
             />
           </div>
+        </div>
+
+        <div v-if="reemplaza">
           <p v-if="reemplaza" class="nota">
             Ya hay uno guardado: este lo va a reemplazar.
           </p>
@@ -148,9 +203,9 @@
         <button
           type="submit"
           class="accion-principal"
-          :disabled="guardando || !completo"
+          :disabled="guardando || subiendo || !completo"
         >
-          <i class="bi bi-check-lg" aria-hidden="true"></i> Guardar
+          <i class="bi bi-check-lg" aria-hidden="true"></i> {{ subiendo ? "Subiendo..." : "Guardar" }}
         </button>
       </footer>
     </form>
@@ -250,10 +305,11 @@
 
 <script setup>
 import { API } from "@/api";
-import { computed, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Bandera from "./Bandera.vue";
 import { listaIdiomas, nombreIdioma } from "@/idiomas";
+import { avance, extension, formatos, miniaturaDe, peso, sacarMiniatura, subir } from "@/subida";
 
 const tipos = {
   audio: { nombre: "Audio", corto: "Audio", icono: "bi-music-note-beamed" },
@@ -281,6 +337,16 @@ const archivosFiltrados = computed(() =>
   losArchivos.value
     .filter((a) => a["campaña_id"] == idSeleccionado.value)
     .sort((a, b) => orden.indexOf(a.tipo) - orden.indexOf(b.tipo)),
+);
+
+// si un video no tiene imagen, se queda con su ícono
+const sinMiniatura = ref([]);
+const miniaturas = computed(() =>
+  Object.fromEntries(
+    archivosFiltrados.value
+      .filter((a) => a.tipo === "video" && !sinMiniatura.value.includes(a.id))
+      .map((a) => [a.id, miniaturaDe(a.url)]),
+  ),
 );
 
 const pedir = (ruta, datos) =>
@@ -334,6 +400,90 @@ const abrir = (archivo = null) => {
 };
 const cerrar = () => router.back();
 
+// una ficha creada aquí se edita con sus datos, no con su enlace
+const editar = (a) =>
+  a.url.includes("/fichas/pdf/") ? router.push(`/ficha/${campana.value.id}/datos`) : abrir(a);
+
+/* archivo elegido en este equipo */
+const archivo = ref(null);
+const miniatura = ref(null);
+const vistaPrevia = ref("");
+const encima = ref(false);
+const falloArchivo = ref("");
+const subiendo = ref(false);
+const hecho = ref(0);
+const inicio = ref(0);
+const porcentaje = computed(() => (archivo.value ? Math.round((hecho.value / archivo.value.size) * 100) : 0));
+let corte = null;
+
+const quitarArchivo = () => {
+  corte?.abort();
+  URL.revokeObjectURL(vistaPrevia.value);
+  archivo.value = null;
+  miniatura.value = null;
+  vistaPrevia.value = "";
+  falloArchivo.value = "";
+};
+const elegirTipo = (t) => {
+  if (t !== tipo.value) quitarArchivo();
+  tipo.value = t;
+};
+const elegirArchivo = async (f) => {
+  encima.value = false;
+  if (!f) return;
+  quitarArchivo();
+  if (!formatos[tipo.value].acepta.includes(extension(f.name))) {
+    falloArchivo.value = `Ese archivo no sirve aquí. Tiene que ser ${formatos[tipo.value].tipos}.`;
+    return;
+  }
+  archivo.value = f;
+  if (tipo.value !== "video") return;
+  const imagen = await sacarMiniatura(f);
+  if (!imagen || archivo.value !== f) return;
+  miniatura.value = imagen;
+  vistaPrevia.value = URL.createObjectURL(imagen);
+};
+// al salir del formulario no queda nada a medias
+watch(formularioAbierto, (abierto) => abierto || quitarArchivo());
+const avisarAlCerrar = (e) => subiendo.value && e.preventDefault();
+window.addEventListener("beforeunload", avisarAlCerrar);
+onBeforeUnmount(() => {
+  quitarArchivo();
+  window.removeEventListener("beforeunload", avisarAlCerrar);
+});
+
+const subirArchivo = async () => {
+  corte = new AbortController();
+  const { signal } = corte;
+  subiendo.value = true;
+  falloArchivo.value = "";
+  hecho.value = 0;
+  inicio.value = Date.now();
+  const editado = editando.value;
+  try {
+    await subir({
+      archivo: archivo.value,
+      campana: campana.value.id,
+      tipo: tipo.value,
+      idioma: idioma.value,
+      miniatura: miniatura.value,
+      senal: signal,
+      alAvanzar: (n) => (hecho.value = n),
+    });
+    // si al editar cambió de tipo o de idioma, el anterior sobra
+    if (editado && (editado.tipo !== tipo.value || (tipo.value === "ficha" && editado.idioma !== idioma.value))) {
+      await pedir("archivos/delete-archivo.php", { id: editado.id });
+    }
+    await obtenerArchivos();
+    cerrar();
+    mostrarToast("Archivo guardado ✓");
+  } catch (error) {
+    if (!signal.aborted) falloArchivo.value = error.message;
+  } finally {
+    subiendo.value = false;
+  }
+};
+
 // un lanzamiento lleva un audio, un video y una ficha por idioma
 const existente = (t, i) =>
   archivosFiltrados.value.find(
@@ -344,10 +494,12 @@ const reemplaza = computed(() => {
   return otro && otro.id !== editando.value?.id ? otro : null;
 });
 const completo = computed(
-  () => tipo.value && url.value && (tipo.value !== "ficha" || idioma.value),
+  () => tipo.value && (archivo.value || url.value) && (tipo.value !== "ficha" || idioma.value),
 );
 
 const guardar = async () => {
+  if (subiendo.value) return;
+  if (archivo.value) return subirArchivo();
   guardando.value = true;
   const datos = {
     tipo: tipo.value,
@@ -639,6 +791,134 @@ function mostrarToastError(mensaje) {
 
 .idiomas button[aria-pressed="true"] i {
   color: var(--accion-echo);
+}
+
+.miniatura {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: #0b151e;
+  object-fit: cover;
+}
+
+.soltar {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 132px;
+  border: 2px dashed var(--borde);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.soltar:hover,
+.soltar:focus-within,
+.soltar.encima {
+  border-color: var(--oro);
+  background: var(--realce);
+}
+
+.soltar i {
+  color: var(--oro-claro);
+  font-size: 2.1rem;
+  line-height: 1;
+}
+
+.soltar span,
+.elegido span {
+  color: var(--texto-suave);
+}
+
+.soltar input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.elegido {
+  padding: 14px;
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+}
+
+.elegido .fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.elegido .fila > i {
+  color: var(--oro-claro);
+  font-size: 1.8rem;
+}
+
+.elegido .fila > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.elegido strong,
+.elegido .fila span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.elegido button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--texto);
+}
+
+.elegido button:hover {
+  background: var(--realce);
+}
+
+.barra {
+  height: 8px;
+  margin-top: 14px;
+  border-radius: 99px;
+  background: var(--realce);
+  overflow: hidden;
+}
+
+.barra div {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--degradado);
+  transition: width 0.4s;
+}
+
+.elegido .porciento {
+  display: block;
+  margin-top: 6px;
+  color: var(--texto);
+  font-weight: 600;
+  text-align: right;
+}
+
+.o-enlace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.o-enlace::before,
+.o-enlace::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--linea);
 }
 
 .enlace {
