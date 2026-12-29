@@ -35,7 +35,7 @@
             <li v-for="s in secciones" :key="s.ruta" class="nav-item echoLi">
               <router-link
                 class="nav-link"
-                :class="{ active: $route.path === s.ruta }"
+                :class="{ active: esActual(s) }"
                 :to="s.ruta"
               ><i :class="s.icono" aria-hidden="true"></i> {{ s.nombre }}</router-link>
             </li>
@@ -85,9 +85,13 @@ const secciones = [
   { ruta: "/archivos", nombre: "Archivos", icono: "bi bi-folder2-open" },
 ]
 
+// las fichas se crean desde Archivos
+const esActual = (s) =>
+  s.ruta === ($route.path.startsWith('/ficha/') ? '/archivos' : $route.path)
+
 const seccion = computed(() =>
   [...secciones, { ruta: '/cuentas', nombre: 'Cuentas', icono: 'bi bi-envelope-at' }].find(
-    (s) => s.ruta === $route.path,
+    esActual,
   ),
 )
 </script>

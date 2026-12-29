@@ -193,7 +193,7 @@ CREATE TABLE `respuestas_plantillas` (
 CREATE TABLE IF NOT EXISTS `logs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `fecha` datetime NOT NULL DEFAULT current_timestamp(),
-  `tarea` enum('envio','imap','clasificacion','respuesta') NOT NULL,
+  `tarea` enum('envio','imap','clasificacion','respuesta','ficha') NOT NULL,
   `id_campaña` int(11) DEFAULT NULL,
   `id_contacto` int(11) DEFAULT NULL,
   `resultado` enum('ok','error','ignorado') NOT NULL,
@@ -201,6 +201,22 @@ CREATE TABLE IF NOT EXISTS `logs` (
   PRIMARY KEY (`id`),
   KEY `idx_logs_fecha` (`fecha`),
   KEY `idx_logs_campaña` (`id_campaña`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Estructura de tabla para la tabla `fichas`
+--
+
+CREATE TABLE IF NOT EXISTS `fichas` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `id_campaña` int(11) NOT NULL,
+  `idioma` varchar(10) NOT NULL,
+  `original` tinyint(1) NOT NULL DEFAULT 0,
+  `datos` longtext NOT NULL COMMENT 'Original: los datos. Copia: cada texto con su traducción',
+  `aprobada_el` datetime DEFAULT NULL,
+  `actualizada_el` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `ficha_idioma` (`id_campaña`, `idioma`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

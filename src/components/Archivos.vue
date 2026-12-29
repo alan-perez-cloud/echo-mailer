@@ -18,6 +18,14 @@
 
         <button
           type="button"
+          class="accion-secundaria"
+          :disabled="!campana"
+          @click="router.push(`/ficha/${campana.id}`)"
+        >
+          <i class="bi bi-file-earmark-plus" aria-hidden="true"></i> Nueva ficha
+        </button>
+        <button
+          type="button"
           class="accion-principal"
           :disabled="!campana"
           @click="abrir()"
@@ -259,7 +267,7 @@ const nombreDe = (a) =>
 
 const lasCampanas = ref([]);
 const losArchivos = ref([]);
-const idSeleccionado = ref("");
+const idSeleccionado = ref(useRoute().query.lanzamiento || "");
 
 const campanasAbiertas = computed(() =>
   lasCampanas.value.filter((c) => c.activa !== "2"),
@@ -729,6 +737,14 @@ function mostrarToastError(mensaje) {
     bottom: calc(76px + env(safe-area-inset-bottom));
     z-index: 10;
     box-shadow: 0 4px 14px rgba(20, 33, 46, 0.3);
+  }
+
+  #app .lanzamiento .accion-secundaria {
+    position: fixed;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 16px;
+    z-index: 10;
+    background: #16293a !important;
   }
 
   .lista-archivos ul {

@@ -4,6 +4,7 @@ import Enviador_ from '@/components/Enviador_.vue'
 import Campanas from '@/components/Campanas.vue'
 import Archivos from '@/components/Archivos.vue'
 import Cuentas from '@/components/Cuentas.vue'
+import Fichas from '@/components/fichas/Fichas.vue'
 
 const routes = [
   {
@@ -34,6 +35,11 @@ const routes = [
     path: '/cuentas',
     name: 'cuentas',
     component: Cuentas
+  },
+  {
+    path: '/ficha/:campana/:paso?',
+    name: 'ficha',
+    component: Fichas
   }
 ]
 

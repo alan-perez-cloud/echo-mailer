@@ -1,0 +1,201 @@
+<?php
+// Fichas del artista: guardar la original, corregir, traducir y aprobar.
+header("Access-Control-Allow-Origin: *");
+header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
+header("Content-Type: application/json");
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    exit;
+}
+
+require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../config/conexion.php';
+require __DIR__ . '/../config/logs.php';
+require __DIR__ . '/../config/groq_fichas.php';
+
+const CARPETA_FOTOS = __DIR__ . '/fotos/';
+
+function buscarFicha($con, $campana, $idioma = null) {
+    $stmt = $con->prepare("SELECT * FROM fichas WHERE `id_campaña` = ? AND " . ($idioma ? "original = 0 AND idioma = ?" : "original = 1"));
+    $stmt->execute($idioma ? [$campana, $idioma] : [$campana]);
+    $f = $stmt->get_result()->fetch_assoc();
+    if ($f) {
+        $f['datos'] = json_decode($f['datos'], true);
+    }
+    return $f;
+}
+
+function guardarFicha($con, $campana, $idioma, $original, $datos) {
+    $con->prepare("INSERT INTO fichas (`id_campaña`, idioma, original, datos) VALUES (?, ?, ?, ?)
+        ON DUPLICATE KEY UPDATE original = VALUES(original), datos = VALUES(datos), aprobada_el = NULL")
+        ->execute([$campana, $idioma, $original, json_encode($datos, JSON_UNESCAPED_UNICODE)]);
+}
+
+function idiomaValido($idioma) {
+    return isset(IDIOMAS_FICHA[$idioma]) ? $idioma : throw new RuntimeException('Ese idioma no está disponible');
+}
+
+// Deja solo lo que lleva la ficha y quita las filas vacías
+function limpiarDatos($d) {
+    $texto = fn($v, $max = 200) => mb_substr(trim(is_string($v ?? null) ? $v : ''), 0, $max);
+    $fila = fn($f, $campos) => array_combine(array_keys($campos), array_map(fn($c, $max) => $texto($f[$c] ?? '', $max), array_keys($campos), $campos));
+    $filas = fn($lista, $campos) => array_values(array_filter(
+        array_map(fn($f) => $fila($f, $campos), array_slice(is_array($lista) ? $lista : [], 0, 30)),
+        fn($f) => implode('', $f) !== ''
+    ));
+    $foto = basename($texto($d['foto'] ?? ''));
+    return [
+        'foto' => $foto !== '' && is_file(CARPETA_FOTOS . $foto) ? $foto : '',
+        'nombre' => $texto($d['nombre'] ?? ''),
+        'estilo' => $texto($d['estilo'] ?? ''),
+        'grupo' => $texto($d['grupo'] ?? '', 5000),
+        'musicos' => $filas($d['musicos'] ?? [], ['nombre' => 120, 'instrumento' => 120, 'bio' => 800]),
+        'festivales' => $texto($d['festivales'] ?? '', 2000),
+        'prensa' => $filas($d['prensa'] ?? [], ['frase' => 500, 'medio' => 200]),
+        'contacto' => $fila($d['contacto'] ?? [], ['nombre' => 120, 'correo' => 150, 'telefono' => 60]),
+        'redes' => $fila($d['redes'] ?? [], array_fill_keys(['instagram', 'youtube', 'spotify', 'bandcamp', 'facebook', 'web'], 150)),
+    ];
+}
+
+function textosDe($d) {
+    $t = [$d['estilo'], $d['grupo'], $d['festivales']];
+    foreach ($d['musicos'] as $m) {
+        array_push($t, $m['instrumento'], $m['bio']);
+    }
+    foreach ($d['prensa'] as $p) {
+        array_push($t, $p['frase'], $p['medio']);
+    }
+    return array_values(array_unique(array_filter($t, fn($x) => $x !== '')));
+}
+
+function nombresDe($d) {
+    return array_values(array_filter([$d['nombre'] ?? '', $d['contacto']['nombre'] ?? '', ...array_column($d['musicos'] ?? [], 'nombre')]));
+}
+
+function subirFoto($campana) {
+    $f = $_FILES['foto'] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('La foto no llegó completa');
+    }
+    $tipo = (getimagesize($f['tmp_name']) ?: [])['mime'] ?? '';
+    if ($tipo !== 'image/jpeg') {
+        throw new RuntimeException('Ese archivo no es una foto');
+    }
+    $nombre = $campana . '-' . bin2hex(random_bytes(8)) . '.jpg';
+    if (!move_uploaded_file($f['tmp_name'], CARPETA_FOTOS . $nombre)) {
+        throw new RuntimeException('No se pudo guardar la foto en el servidor');
+    }
+    return $nombre;
+}
+
+function traducirFicha($con, $campana, $idioma) {
+    $original = buscarFicha($con, $campana) ?: throw new RuntimeException('Guarda primero los datos de la ficha');
+    $copia = buscarFicha($con, $campana, $idioma);
+    $textos = textosDe($original['datos']);
+    // lo que ya estaba traducido se queda, con sus correcciones: solo se pide lo nuevo
+    $hechos = array_intersect_key($copia['datos'] ?? [], array_flip($textos));
+    $faltan = array_values(array_filter($textos, fn($t) => !isset($hechos[$t])));
+    if ($faltan) {
+        $nuevos = traducirTextos($faltan, $original['idioma'], $idioma, nombresDe($original['datos']));
+        $hechos += array_combine($faltan, $nuevos);
+    }
+    if ($faltan || !$copia) {
+        guardarFicha($con, $campana, $idioma, 0, (object) $hechos);
+        registrarLog($con, 'ficha', 'ok', $campana, null, 'Traducida a ' . IDIOMAS_FICHA[$idioma] . ': ' . count($faltan) . ' textos');
+    }
+}
+
+$con = null;
+$campana = 0;
+$accion = 'leer';
+try {
+    $con = conectar();
+    if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+        $campana = intval($_GET['campana'] ?? 0);
+        $stmt = $con->prepare("SELECT idioma, original, datos, aprobada_el FROM fichas WHERE `id_campaña` = ?");
+        $stmt->execute([$campana]);
+        $fichas = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+        foreach ($fichas as &$f) {
+            $f['original'] = (bool) $f['original'];
+            $f['datos'] = json_decode($f['datos']);
+        }
+        exit(json_encode($fichas, JSON_UNESCAPED_UNICODE));
+    }
+
+    $d = $_POST ?: json_decode(file_get_contents('php://input'), true) ?: [];
+    $accion = $d['accion'] ?? '';
+    $campana = intval($d['campana'] ?? 0);
+    $stmt = $con->prepare("SELECT id FROM `campañas` WHERE id = ?");
+    $stmt->execute([$campana]);
+    if (!$stmt->get_result()->fetch_assoc()) {
+        throw new RuntimeException('Ese lanzamiento ya no existe');
+    }
+
+    $r = ['ok' => true];
+    switch ($accion) {
+        case 'foto':
+            $r['foto'] = subirFoto($campana);
+            break;
+
+        case 'guardar':
+            $idioma = idiomaValido($d['idioma'] ?? '');
+            $datos = limpiarDatos($d['datos'] ?? []);
+            if ($datos['nombre'] === '') {
+                throw new RuntimeException('Escribe el nombre del grupo');
+            }
+            $antes = buscarFicha($con, $campana);
+            // si la original cambia de idioma, sus copias salieron de otro texto
+            if ($antes && $antes['idioma'] !== $idioma) {
+                $con->prepare("DELETE FROM fichas WHERE `id_campaña` = ?")->execute([$campana]);
+                $antes = null;
+            }
+            if (!$antes || $antes['datos'] != $datos) {
+                guardarFicha($con, $campana, $idioma, 1, $datos);
+                // las copias llevan la foto y los nombres de la original: hay que mirarlas otra vez
+                $con->prepare("UPDATE fichas SET aprobada_el = NULL WHERE `id_campaña` = ?")->execute([$campana]);
+            }
+            break;
+
+        case 'idiomas':
+            $elegidos = array_map('idiomaValido', $d['idiomas'] ?? []);
+            $stmt = $con->prepare("DELETE FROM fichas WHERE `id_campaña` = ? AND original = 0 AND NOT FIND_IN_SET(idioma, ?)");
+            $stmt->execute([$campana, implode(',', $elegidos)]);
+            break;
+
+        case 'corregir':
+            $r += corregirTexto((string) ($d['texto'] ?? ''), idiomaValido($d['idioma'] ?? ''), array_filter((array) ($d['nombres'] ?? []), 'is_string'));
+            break;
+
+        case 'traducir':
+            traducirFicha($con, $campana, idiomaValido($d['idioma'] ?? ''));
+            break;
+
+        case 'texto':
+            $f = buscarFicha($con, $campana, idiomaValido($d['idioma'] ?? ''));
+            $de = $d['de'] ?? '';
+            $a = trim($d['a'] ?? '');
+            if (!isset($f['datos'][$de]) || $a === '') {
+                throw new RuntimeException('El texto no puede quedar vacío');
+            }
+            $f['datos'][$de] = $a;
+            guardarFicha($con, $campana, $f['idioma'], 0, $f['datos']);
+            break;
+
+        case 'aprobar':
+            $con->prepare("UPDATE fichas SET aprobada_el = NOW() WHERE `id_campaña` = ? AND idioma = ?")->execute([$campana, idiomaValido($d['idioma'] ?? '')]);
+            break;
+
+        default:
+            throw new RuntimeException('Acción no válida');
+    }
+    echo json_encode($r, JSON_UNESCAPED_UNICODE);
+} catch (EsperaGroq $e) {
+    echo json_encode(['espera' => $e->segundos]);
+} catch (Throwable $e) {
+    if ($con) {
+        registrarLog($con, 'ficha', 'error', $campana ?: null, null, "$accion: " . $e->getMessage() . ($e->getPrevious() ? '. ' . $e->getPrevious()->getMessage() : ''));
+    }
+    http_response_code(500);
+    $visible = get_class($e) === 'RuntimeException' ? $e->getMessage() : 'No se pudo completar. El detalle quedó en el registro';
+    echo json_encode(['error' => $visible], JSON_UNESCAPED_UNICODE);
+}
