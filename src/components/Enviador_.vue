@@ -412,6 +412,11 @@
           <div class="modal-body">
             <!-- Mensaje dinámico que cambia según el idioma -->
             <div v-html="mensajePreviewCompleto"></div>
+            <!-- como la agrega Gmail debajo del mensaje -->
+            <a v-if="miniatura" :href="enlacePreview" target="_blank" rel="noopener" class="miniatura-video">
+              <img :src="miniatura" alt="Miniatura del video de YouTube" />
+              <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+            </a>
           </div>
           <div class="modal-footer">
             <div class="cont-langue w-100 d-flex">
@@ -600,6 +605,7 @@
 import BotonProbar from "@/components/BotonProbar.vue";
 import EstadoCuenta from "@/components/EstadoCuenta.vue";
 import { probarCuenta } from "@/cuentas";
+import { miniaturaDe } from "@/subida";
 import { API } from "@/api";
 import { ref, computed, onMounted, watch } from "vue";
 import "@/assets/toggle-style.css";
@@ -850,6 +856,9 @@ const mensajePreviewCompleto = computed(() => {
     ${mensaje}
   `;
 });
+
+const enlacePreview = computed(() => (showSelect.value && selectedCamp.value?.enlace) || lien.value);
+const miniatura = computed(() => miniaturaDe(enlacePreview.value || ""));
 
 // funcion para cambiar idioma
 function cambiarIdioma(nuevoIdioma) {
@@ -1328,6 +1337,27 @@ async function enviarCorreos() {
 </script>
 
 <style scoped>
+.miniatura-video {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+}
+.miniatura-video img {
+  display: block;
+  width: 240px;
+  max-width: 100%;
+  border-radius: 10px;
+}
+.miniatura-video i {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 2.4rem;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+}
+
 /* spinner */
 /* Fondo desenfocado y oscuro */
 .modal-backdrop {
