@@ -80,11 +80,14 @@
             </option>
           </select>
         </div>
-        <div>
-          <label class="rotulo" for="smtp">Servidor de envío (SMTP) y puerto</label>
-          <div class="par">
+        <div class="par">
+          <div>
+            <label class="rotulo" for="smtp">Servidor de envío (SMTP)</label>
             <input id="smtp" v-model="cuenta.smtp_host" class="form-control" required />
-            <input v-model="cuenta.smtp_port" type="number" class="form-control" aria-label="Puerto SMTP" required />
+          </div>
+          <div>
+            <label class="rotulo" for="smtp-puerto">Puerto</label>
+            <input id="smtp-puerto" v-model="cuenta.smtp_port" type="number" class="form-control" required />
           </div>
         </div>
         <div>
@@ -94,11 +97,14 @@
             <option value="ssl">SSL, casi siempre puerto 465</option>
           </select>
         </div>
-        <div>
-          <label class="rotulo" for="imap">Servidor de lectura (IMAP) y puerto</label>
-          <div class="par">
+        <div class="par">
+          <div>
+            <label class="rotulo" for="imap">Servidor de lectura (IMAP)</label>
             <input id="imap" v-model="cuenta.imap_host" class="form-control" required />
-            <input v-model="cuenta.imap_port" type="number" class="form-control" aria-label="Puerto IMAP" required />
+          </div>
+          <div>
+            <label class="rotulo" for="imap-puerto">Puerto</label>
+            <input id="imap-puerto" v-model="cuenta.imap_port" type="number" class="form-control" required />
           </div>
         </div>
 
@@ -504,14 +510,53 @@ function mostrarToastError(mensaje) {
     padding: 0 12px;
   }
 
+  /* al editar, el formulario ocupa el lugar de la lista: todos los datos a la vista */
+  .archivos:has(.formulario) {
+    justify-content: center;
+  }
+
+  .archivos:has(.formulario) .lista-archivos {
+    display: none;
+  }
+
   .formulario {
-    position: sticky;
-    top: 72px;
-    max-height: calc(100dvh - 110px);
+    flex: 0 1 900px;
   }
 
   .campos {
-    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 24px;
+    padding: 18px 24px;
+  }
+
+  .campos h2,
+  .campos .prueba {
+    grid-column: 1 / -1;
+  }
+
+  .campos .rotulo {
+    margin-bottom: 5px;
+  }
+
+  .campos input,
+  .campos select {
+    min-height: 42px;
+  }
+
+  .campos .nota {
+    margin-top: 4px;
+  }
+
+  .probar-formulario {
+    align-self: end;
+    justify-self: start;
+    margin-bottom: 4px;
+  }
+
+  .formulario footer {
+    display: flex;
+    justify-content: flex-end;
   }
 }
 

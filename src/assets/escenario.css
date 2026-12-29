@@ -240,6 +240,14 @@ body,
   color: var(--texto-suave);
 }
 
+#app .form-control:focus,
+#app .form-select:focus,
+#app textarea:focus {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: var(--oro) !important;
+  color: var(--texto) !important;
+}
+
 /* filtros de la bandeja */
 #app .filtros-estado {
   display: flex;
