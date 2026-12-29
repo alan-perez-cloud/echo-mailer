@@ -1,13 +1,16 @@
-# El panel va en Netlify. En Site settings > Environment variables: VITE_API=https://DOMINIO-DE-LA-API/api
+# El panel va en Netlify y la API en el servidor. Si cambia el dominio de la API, cambiarlo en los dos sitios.
 [build]
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  NODE_VERSION = "22"
+  VITE_API = "https://echo.leprintcraft.com/api"
+
 # Los enlaces que reciben los medios salen con la dirección de Netlify y llegan al servidor.
-# Reemplazar DOMINIO-DE-LA-API al desplegar.
 [[redirects]]
   from = "/api/*"
-  to = "https://DOMINIO-DE-LA-API/api/:splat"
+  to = "https://echo.leprintcraft.com/api/:splat"
   status = 200
   force = true
 
