@@ -1,24 +1,8 @@
 <?php
-
-header("Access-Control-Allow-Origin: *"); 
+require_once __DIR__ . '/entrada.php';
 header("Content-Type: application/json");
 
-function conectar(){
-	$host = "localhost";
-	$user = "root";
-	$pass = "";
-	$db = "promotion_system";
-	
-	$connec = mysqli_connect($host, $user, $pass);
-	mysqli_select_db($connec, $db);
-	
-	return $connec;
-}
-
 $con = conectar();
-
-mysqli_set_charset($con, "utf8");
-
 
 if(!isset($_GET['id']) || empty($_GET['id'])) {
     echo json_encode(['error' => 'No se recibió el ID']);

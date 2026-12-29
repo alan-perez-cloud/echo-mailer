@@ -18,6 +18,10 @@ Las fichas del artista se crean desde Archivos: se llenan los datos una vez, se 
 
 El audio, el video y las fichas se suben desde Archivos y quedan en el servidor, con el nombre del grupo y del lanzamiento. Los videos muestran una miniatura.
 
+Hay que entrar con usuario y contraseña, y la API no responde a nadie más. El registro de lo que hace el sistema se ve desde el panel.
+
+Si Groq no responde, los mensajes quedan en Pendiente y se intenta más tarde. Ya no se clasifica buscando palabras.
+
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 
 ## 3.0.0, 17 de febrero de 2026: Orden por secciones y tareas automáticas

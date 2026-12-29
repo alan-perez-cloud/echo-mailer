@@ -1,18 +1,10 @@
 <?php
+require_once __DIR__ . '/config/entrada.php';
 require_once __DIR__ . '/config/cifrado.php';
 require __DIR__ . '/vendor/autoload.php';
-require 'conexion.php';
+require_once 'conexion.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
-
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
-
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    http_response_code(200);
-    exit();
-}
 
 $data = json_decode(file_get_contents('php://input'), true);
 if (!$data || !isset($data['correos']) || !is_array($data['correos'])) {

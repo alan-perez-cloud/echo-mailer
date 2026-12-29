@@ -1,8 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *");
+require_once __DIR__ . '/../config/entrada.php';
 header("Content-Type: application/json");
 
-include '../config/conexion.php';
+include_once '../config/conexion.php';
 
 $con = conectar();
  // id, name, media_type, music_genre, country, country, secondary_language

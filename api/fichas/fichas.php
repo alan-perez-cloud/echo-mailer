@@ -1,16 +1,11 @@
 <?php
+require_once __DIR__ . '/../config/entrada.php';
 // Fichas del artista: guardar la original, corregir, traducir y aprobar.
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Content-Type: application/json");
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
-}
 
 require __DIR__ . '/../vendor/autoload.php';
-require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/../config/logs.php';
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/groq_fichas.php';
 require __DIR__ . '/../config/pdf_ficha.php';
 require __DIR__ . '/../config/subidos.php';
@@ -118,7 +113,7 @@ function quitarPdf($con, $campana, $idioma = null) {
 }
 
 function publicarPdf($con, $campana, $idioma, $grupo) {
-    $archivo = crearPdf($campana, $idioma, $grupo);
+    $archivo = crearPdf($con, $campana, $idioma, $grupo);
     $url = direccionApi() . RUTA_PDF . $archivo;
     quitarPdf($con, $campana, $idioma);
     // un lanzamiento lleva una sola ficha por idioma: si había otra puesta a mano, sale

@@ -1,7 +1,7 @@
 <?php
-header("Access-Control-Allow-Origin: *");
+require_once __DIR__ . '/../config/entrada.php';
 require __DIR__ . '/../vendor/autoload.php';
-require __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/../config/modo_prueba.php';
 
 $id = intval($_GET['id_campana'] ?? 0);

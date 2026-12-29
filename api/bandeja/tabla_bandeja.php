@@ -1,15 +1,8 @@
 <?php
-header("Access-Control-Allow-Origin: *"); 
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
+require_once __DIR__ . '/../config/entrada.php';
 header("Content-Type: application/json");
 
-// Manejar preflight OPTIONS request
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-    exit(0);
-}
-
-include '../config/conexion.php';
+include_once '../config/conexion.php';
 
 try {
     $con = conectar();

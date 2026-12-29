@@ -2,7 +2,7 @@
 CREATE TABLE IF NOT EXISTS `logs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `fecha` datetime NOT NULL DEFAULT current_timestamp(),
-  `tarea` enum('envio','imap','clasificacion','respuesta','ficha','archivo') NOT NULL,
+  `tarea` varchar(20) NOT NULL,
   `id_campaña` int(11) DEFAULT NULL,
   `id_contacto` int(11) DEFAULT NULL,
   `resultado` enum('ok','error','ignorado') NOT NULL,

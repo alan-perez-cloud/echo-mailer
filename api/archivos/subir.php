@@ -1,15 +1,10 @@
 <?php
+require_once __DIR__ . '/../config/entrada.php';
 // Sube audio, video o PDF por partes: así no importa el límite de tamaño de PHP.
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
 header("Content-Type: application/json");
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
-}
 
-require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/../config/logs.php';
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/subidos.php';
 
 const FORMATOS = [

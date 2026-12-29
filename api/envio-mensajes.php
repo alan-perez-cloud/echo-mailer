@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/entrada.php';
 	require_once 'conexion.php';
 	
 	header('Content-Type: application/json');

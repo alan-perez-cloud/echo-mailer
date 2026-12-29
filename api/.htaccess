@@ -2,3 +2,16 @@
 <FilesMatch "^\.">
     Require all denied
 </FilesMatch>
+
+# La llave de la sesión llega en esta cabecera, y a veces Apache no se la pasa a PHP
+<IfModule mod_setenvif.c>
+    SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+# Listados, notas y archivos antiguos que el panel ya no usa
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+<FilesMatch "(\.(txt|json|lock|md|sql|log)|^(enviar-emails|envio-mensajes|inboxes|procesar-por-id.*|conteo-campanas|campaign_pdf_generator|obtener_contactos|credenciales)\.php)$">
+    Require all denied
+</FilesMatch>

@@ -1,12 +1,10 @@
 <?php
-header("Access-Control-Allow-Origin: *"); 
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
+require_once __DIR__ . '/entrada.php';
 header("Content-Type: application/json");
 
 // header("Content-Type: text/plain");
 
-include '../config/conexion.php';
+include_once '../config/conexion.php';
 
 $con = conectar();
 

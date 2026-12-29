@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/entrada.php';
 require_once __DIR__ . '/../conexion.php'; // Conexión a la base de datos
 
 use PhpImap\Mailbox;

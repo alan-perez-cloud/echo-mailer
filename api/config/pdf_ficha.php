@@ -26,7 +26,7 @@ function buscarNavegador() {
 // El panel solo puede ser el de este mismo equipo, o el que diga URL_PANEL
 function direccionPanel() {
     if (!empty($_ENV['URL_PANEL'])) {
-        return rtrim($_ENV['URL_PANEL'], '/');
+        return rtrim(trim(explode(',', $_ENV['URL_PANEL'])[0]), '/');
     }
     $origen = $_SERVER['HTTP_ORIGIN'] ?? '';
     $aqui = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? ''), PHP_URL_HOST);
@@ -110,8 +110,10 @@ function esperarA($que, $limite, $fallo) {
 }
 
 // Devuelve el nombre del archivo creado
-function crearPdf($campana, $idioma, $grupo) {
-    $url = direccionPanel() . "/ficha-pdf/$campana/$idioma";
+function crearPdf($con, $campana, $idioma, $grupo) {
+    // Chrome abre la ficha con una llave propia que dura lo que tarda el PDF
+    $llave = abrirSesion($con, usuarioActual($con)['id'], '+3 minutes');
+    $url = direccionPanel() . "/ficha-pdf/$campana/$idioma#$llave";
     $archivo = nombreLimpio($grupo, 'Ficha') . "-$idioma-" . bin2hex(random_bytes(5)) . '.pdf';
     // perfil aparte, para no chocar con el navegador que esté abierto
     $perfil = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'echo-pdf-' . bin2hex(random_bytes(5));
@@ -178,6 +180,7 @@ function crearPdf($campana, $idioma, $grupo) {
             proc_terminate($proceso);
             proc_close($proceso);
         }
+        cerrarSesion($con, $llave);
         @unlink($salida);
         borrarCarpeta($perfil);
     }

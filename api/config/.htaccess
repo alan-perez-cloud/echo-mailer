@@ -1,0 +1,5 @@
+# Piezas que usan los demás archivos. Por web solo se pide este.
+Require all denied
+<Files "conex-campanas.php">
+    Require all granted
+</Files>

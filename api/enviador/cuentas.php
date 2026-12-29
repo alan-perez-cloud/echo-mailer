@@ -1,14 +1,9 @@
 <?php
+require_once __DIR__ . '/../config/entrada.php';
 // Cuentas de envío: listar, guardar, probar y borrar. La contraseña nunca sale de aquí.
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Headers: Content-Type");
-header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Content-Type: application/json");
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
-}
 
-require __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/../config/probar_cuenta.php';
 
 function buscarCuenta($con, $id) {

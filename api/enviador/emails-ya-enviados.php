@@ -1,9 +1,9 @@
 <?php
-header("Access-Control-Allow-Origin: *"); 
+require_once __DIR__ . '/../config/entrada.php';
  header("Content-Type: application/json");
 // header("Content-Type: text/plain");
 
-include '../config/conexion.php';
+include_once '../config/conexion.php';
 
 $con = conectar();
 
@@ -15,10 +15,11 @@ $conecYaEnviados = mysqli_query($con, $sql);
 
 $dataCamp = [];
 
+$dataYaEnv = [];
+
 while($row = mysqli_fetch_assoc($conecYaEnviados)){
 	$dataYaEnv[] = $row;
 }
-
 
  echo json_encode($dataYaEnv);
 

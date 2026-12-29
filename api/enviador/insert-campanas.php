@@ -1,15 +1,6 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
-header("Access-Control-Allow-Headers: Origin, X-Requested-With, Content-Type, Accept");
-
-
-if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
-     http_response_code(200);
-    exit;
-}
-
-include '../config/conex-campanas.php';
+require_once __DIR__ . '/../config/entrada.php';
+include_once '../config/conex-campanas.php';
 
 $con = conectar();
 
@@ -17,8 +8,6 @@ if (!$con) {
     echo "Error en la conexión: " . mysqli_connect_error();
     // exit;
 }
-
-
 
 	$input = file_get_contents("php://input");
 	$data = json_decode($input, true);

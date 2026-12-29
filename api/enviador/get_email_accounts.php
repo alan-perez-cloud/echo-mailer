@@ -1,13 +1,12 @@
 <?php
-header("Access-Control-Allow-Origin: *"); 
+require_once __DIR__ . '/../config/entrada.php';
 header("Content-Type: application/json");
 
-include '../config/conexion.php';
+include_once '../config/conexion.php';
 
 $con = conectar();
 
 mysqli_set_charset($con, "utf8");
-
 
 $sql = "SELECT id, sender_name, probada_el, prueba_envio, prueba_lectura, prueba_error FROM email_accounts";
 

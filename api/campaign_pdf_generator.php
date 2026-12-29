@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/config/entrada.php';
 require_once('tcpdf/tcpdf.php');
 
 class CampaignPDFGenerator extends TCPDF {

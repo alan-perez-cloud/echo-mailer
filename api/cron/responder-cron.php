@@ -1,9 +1,10 @@
 <?php
+require_once __DIR__ . '/../config/entrada.php';
 // Clasifica y responde los mensajes nuevos de todas las campañas abiertas.
 // Va después de extraer_imap-cron.php
 require __DIR__ . '/../vendor/autoload.php';
-require __DIR__ . '/../config/conexion.php';
-require __DIR__ . '/../config/logs.php';
+require_once __DIR__ . '/../config/conexion.php';
+require_once __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/modo_prueba.php';
 require __DIR__ . '/../config/clasificar.php';
 require __DIR__ . '/../config/responder.php';

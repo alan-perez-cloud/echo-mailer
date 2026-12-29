@@ -1,5 +1,5 @@
 <?php
-header("Access-Control-Allow-Origin: *");
+require_once __DIR__ . '/../config/entrada.php';
 header("Content-Type: application/json");
 
 require_once '../config/conexion.php';

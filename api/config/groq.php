@@ -1,7 +1,7 @@
 <?php
 // Llamadas a Groq. Si un token no sirve o llegó a su tope, sigue el siguiente.
 
-Dotenv\Dotenv::createImmutable(__DIR__ . '/../bandeja')->safeLoad();
+require_once __DIR__ . '/entorno.php';
 
 // Todos los tokens llegaron a su tope: hay que esperar
 class EsperaGroq extends RuntimeException {
