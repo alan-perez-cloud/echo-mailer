@@ -18,11 +18,29 @@ class EsperaGroq extends RuntimeException {
     }
 }
 
+// Si un token llega a su tope, sigue el siguiente. Solo se espera cuando todos llegaron.
+// Los de la bandeja sirven de relevo sin quitarle cupo, porque ella usa otro modelo.
 function pedirGroq($instrucciones, $datos, $segundos) {
-    $token = $_ENV['TOKENS_GROQ_FICHAS'] ?? '';
-    if ($token === '') {
+    $tokens = array_unique(array_filter([
+        $_ENV['TOKENS_GROQ_FICHAS'] ?? '',
+        $_ENV['TOKENS_GROQ_1'] ?? '',
+        $_ENV['TOKENS_GROQ_2'] ?? '',
+    ]));
+    if (!$tokens) {
         throw new RuntimeException('Falta TOKENS_GROQ_FICHAS en el archivo .env');
     }
+    $esperas = [];
+    foreach ($tokens as $token) {
+        try {
+            return pedirConToken($token, $instrucciones, $datos, $segundos);
+        } catch (EsperaGroq $e) {
+            $esperas[] = $e->segundos;
+        }
+    }
+    throw new EsperaGroq(min($esperas));
+}
+
+function pedirConToken($token, $instrucciones, $datos, $segundos) {
     $espera = 20;
     $ch = curl_init($_ENV['GROQ_URL'] ?? 'https://api.groq.com/openai/v1/chat/completions');
     curl_setopt_array($ch, [
