@@ -18,7 +18,7 @@ Los PDF de las fichas se crean en el navegador, así que el servidor no necesita
 
 1. **Dominio de la API:** `echo.leprintcraft.com`, un registro DNS tipo A que apunta a la IP del servidor. Está escrito en `netlify.toml`.
 2. **Netlify:** conectar el repositorio para saber la dirección del panel.
-3. **Extensión del correo:** `despliegue/compilar-imap.sh`, en un contenedor de Amazon Linux 2023. Nunca en el servidor.
+3. **Extensión del correo:** `despliegue/compilar-imap.sh`, en un contenedor con la misma versión de Amazon Linux que el servidor. Nunca en el servidor.
 4. **Servidor:** `sudo IMAP_SO=/tmp/imap.so bash instalar.sh DOMINIO https://el-panel.netlify.app RAMA`
 5. **Tokens y usuario:** los dos pasos que el instalador muestra al final.
 6. **Prueba:** una campaña a correos propios, con `MODO_PRUEBA=1`.

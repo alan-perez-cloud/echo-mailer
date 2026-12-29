@@ -33,7 +33,10 @@ libre=$(df --output=avail -m / | tail -1)
 
 echo "== Memoria de respaldo"
 if ! swapon --show | grep -q .; then
-  dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none && chmod 600 /swapfile && mkswap -q /swapfile && swapon /swapfile
+  dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile >/dev/null
+  swapon /swapfile
   grep -q /swapfile /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
 fi
 

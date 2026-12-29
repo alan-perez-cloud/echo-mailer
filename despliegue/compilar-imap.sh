@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Compila la extensión de PHP que lee el correo: Amazon Linux 2023 no la trae.
-# Se ejecuta dentro de un contenedor amazonlinux:2023, nunca en el servidor.
-#   docker run --rm -v "$PWD":/obra amazonlinux:2023 bash /obra/despliegue/compilar-imap.sh   -> imap.so
+# Se ejecuta dentro de un contenedor con la MISMA versión del servidor, nunca en el servidor.
+# La versión la dice el servidor con: rpm -q --qf '%{VERSION}' system-release
+#   docker run --rm -v "$PWD":/obra amazonlinux:VERSION bash /obra/despliegue/compilar-imap.sh   -> imap.so
 set -euo pipefail
 PHP=8.5
 IMAP_PHP=1.0.3
