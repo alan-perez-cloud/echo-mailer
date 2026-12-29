@@ -51,7 +51,7 @@
         <h2>{{ titulo }}</h2>
         <div>
           <label class="rotulo" for="nombre">Nombre que ven los medios</label>
-          <input id="nombre" v-model="cuenta.sender_name" class="form-control" maxlength="100" required />
+          <input id="nombre" v-model="cuenta.sender_name" class="form-control" autocomplete="off" maxlength="100" required />
         </div>
         <div>
           <label class="rotulo" for="correo">Correo</label>
@@ -83,11 +83,11 @@
         <div class="par">
           <div>
             <label class="rotulo" for="smtp">Servidor de envío (SMTP)</label>
-            <input id="smtp" v-model="cuenta.smtp_host" class="form-control" required />
+            <input id="smtp" v-model="cuenta.smtp_host" class="form-control" autocomplete="off" required />
           </div>
           <div>
             <label class="rotulo" for="smtp-puerto">Puerto</label>
-            <input id="smtp-puerto" v-model="cuenta.smtp_port" type="number" class="form-control" required />
+            <input id="smtp-puerto" v-model="cuenta.smtp_port" type="number" class="form-control" autocomplete="off" required />
           </div>
         </div>
         <div>
@@ -100,11 +100,11 @@
         <div class="par">
           <div>
             <label class="rotulo" for="imap">Servidor de lectura (IMAP)</label>
-            <input id="imap" v-model="cuenta.imap_host" class="form-control" required />
+            <input id="imap" v-model="cuenta.imap_host" class="form-control" autocomplete="off" required />
           </div>
           <div>
             <label class="rotulo" for="imap-puerto">Puerto</label>
-            <input id="imap-puerto" v-model="cuenta.imap_port" type="number" class="form-control" required />
+            <input id="imap-puerto" v-model="cuenta.imap_port" type="number" class="form-control" autocomplete="off" required />
           </div>
         </div>
 
