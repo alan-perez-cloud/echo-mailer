@@ -600,18 +600,14 @@ function ejecutarAnalisisIA() {
       if (!res.ok) {
         throw new Error(`HTTP error! status: ${res.status}`);
       }
-      return res.text();
+      return res.json();
     })
-    .then((data) => {
-      console.log("Respuesta del servidor:", data);
-
-      if (data.includes("PROCESO COMPLETADO") || data.includes("✅")) {
-        mostrarToast("Análisis completado exitosamente ✓");
-        abrirBandeja(campaniaActiva.value);
-      } else if (data.includes("Error:") || data.includes("❌")) {
-        mostrarToastError("Hubo errores durante el proceso");
+    .then(({ listos, quedan, fallo }) => {
+      if (listos) abrirBandeja(campaniaActiva.value);
+      if (fallo) {
+        mostrarToastError(`${fallo}. Quedan ${quedan} en Pendiente`);
       } else {
-        mostrarToast("Proceso ejecutado");
+        mostrarToast("Análisis completado exitosamente ✓");
       }
     })
     .catch((err) => {

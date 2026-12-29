@@ -7,13 +7,15 @@ use PHPMailer\PHPMailer\PHPMailer;
 const MINUTOS_PRUEBA = 5;
 
 function motivoDeFallo($detalle, $servidor, $puerto) {
+    // primero la conexión: sin ella el servidor nunca llegó a mirar la contraseña
+    if (preg_match('/can.?t connect|can not connect|could not connect|failed to connect|couldn.?t (open|connect)|refused|timed out|no such host|getaddrinfo|network|unreach|certificate|socket|connect\(\) failed/i', $detalle)
+        && !preg_match('/AUTHENTICATIONFAILED|\b535\b/i', $detalle)) {
+        return "no se pudo conectar con $servidor en el puerto $puerto";
+    }
     if (preg_match('/authenticat|credential|password|login|535/i', $detalle)) {
         return 'el servidor rechazó el correo o la contraseña';
     }
-    if (preg_match('/connect|refused|timed out|host|network|unreach|ssl|tls|socket/i', $detalle)) {
-        return "no se pudo conectar con $servidor en el puerto $puerto";
-    }
-    return mb_substr(trim(strip_tags($detalle)), 0, 150) ?: 'error desconocido';
+    return mb_substr(trim(strip_tags($detalle)), 0, 150) ?: "$servidor cortó la conexión sin decir por qué";
 }
 
 // Con $enviar se manda un correo real de la cuenta a sí misma; sin él, solo entra y sale.

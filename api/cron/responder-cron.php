@@ -16,6 +16,7 @@ $campanas = $con->query("SELECT id FROM campañas WHERE activa IN (1, 3)")->fetc
 
 foreach ($campanas as $campana) {
     $id = (int) $campana['id'];
-    clasificarCampana($con, $id);
+    $r = clasificarCampana($con, $id);
+    echo "Campaña $id: {$r['listos']} clasificados, {$r['quedan']} pendientes" . ($r['fallo'] ? ". {$r['fallo']}" : '') . "\n";
     echo "Campaña $id: " . responderCampana($con, $id)['message'] . "\n";
 }

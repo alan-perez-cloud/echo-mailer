@@ -1,7 +1,7 @@
 <?php
 // Traducción y ortografía de las fichas con Groq.
 
-Dotenv\Dotenv::createImmutable(__DIR__ . '/../bandeja')->safeLoad();
+require_once __DIR__ . '/groq.php';
 
 // otro modelo que el de la bandeja: en Groq cada uno tiene su propio cupo diario
 const MODELO_FICHAS = 'openai/gpt-oss-120b';
@@ -11,80 +11,13 @@ const IDIOMAS_FICHA = [
     'uk' => 'ucraniano', 'ko' => 'coreano', 'jp' => 'japonés',
 ];
 
-// Groq pide esperar cuando se pasa el cupo por minuto
-class EsperaGroq extends RuntimeException {
-    public function __construct(public int $segundos) {
-        parent::__construct("Groq pide esperar $segundos s");
-    }
-}
-
-// Si un token llega a su tope, sigue el siguiente. Solo se espera cuando todos llegaron.
-// Los de la bandeja sirven de relevo sin quitarle cupo, porque ella usa otro modelo.
 function pedirGroq($instrucciones, $datos, $segundos) {
-    $tokens = array_unique(array_filter([
-        $_ENV['TOKENS_GROQ_FICHAS'] ?? '',
-        $_ENV['TOKENS_GROQ_1'] ?? '',
-        $_ENV['TOKENS_GROQ_2'] ?? '',
-    ]));
-    if (!$tokens) {
-        throw new RuntimeException('Falta TOKENS_GROQ_FICHAS en el archivo .env');
-    }
-    $esperas = [];
-    foreach ($tokens as $token) {
-        try {
-            return pedirConToken($token, $instrucciones, $datos, $segundos);
-        } catch (EsperaGroq $e) {
-            $esperas[] = $e->segundos;
-        }
-    }
-    throw new EsperaGroq(min($esperas));
-}
-
-function pedirConToken($token, $instrucciones, $datos, $segundos) {
-    $espera = 20;
-    $ch = curl_init($_ENV['GROQ_URL'] ?? 'https://api.groq.com/openai/v1/chat/completions');
-    curl_setopt_array($ch, [
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_POST => true,
-        CURLOPT_TIMEOUT => $segundos,
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json', "Authorization: Bearer $token"],
-        CURLOPT_HEADERFUNCTION => function ($ch, $linea) use (&$espera) {
-            if (preg_match('/^retry-after:\s*([\d.]+)/i', $linea, $m)) {
-                $espera = (int) ceil($m[1]);
-            }
-            return strlen($linea);
-        },
-        CURLOPT_POSTFIELDS => json_encode([
-            'model' => MODELO_FICHAS,
-            'messages' => [
-                ['role' => 'system', 'content' => $instrucciones],
-                ['role' => 'user', 'content' => json_encode($datos, JSON_UNESCAPED_UNICODE)],
-            ],
-            'response_format' => ['type' => 'json_object'],
-            'temperature' => 0.2,
-            'reasoning_effort' => 'low',
-            'include_reasoning' => false,
-            'max_completion_tokens' => 4000,
-        ]),
-    ]);
-    $cuerpo = curl_exec($ch);
-    $codigo = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    $fallo = curl_error($ch);
-    curl_close($ch);
-
-    if ($codigo === 429) {
-        throw new EsperaGroq($espera);
-    }
-    $r = json_decode((string) $cuerpo, true);
-    if ($codigo !== 200) {
-        $detalle = new RuntimeException($fallo ?: ($r['error']['message'] ?? '') ?: "error $codigo");
-        throw new RuntimeException(match (true) {
-            $fallo !== '' => 'No se pudo conectar con Groq',
-            $codigo === 401 => 'Groq no acepta el token de las fichas',
-            default => 'Groq no pudo hacerlo ahora. Vuelve a intentarlo',
-        }, 0, $detalle);
-    }
-    $contenido = json_decode($r['choices'][0]['message']['content'] ?? '', true);
+    $texto = llamarGroq(MODELO_FICHAS, ['TOKENS_GROQ_FICHAS'], $instrucciones, json_encode($datos, JSON_UNESCAPED_UNICODE), [
+        'response_format' => ['type' => 'json_object'],
+        'temperature' => 0.2,
+        'max_completion_tokens' => 4000,
+    ], $segundos);
+    $contenido = json_decode($texto, true);
     if (!is_array($contenido)) {
         throw new RuntimeException('Groq devolvió una respuesta que no se entiende');
     }
