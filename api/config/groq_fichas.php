@@ -84,6 +84,7 @@ function traducirTextos($textos, $de, $a, $nombres) {
 Recibes un JSON y devuelves solo un JSON con las mismas claves y cada texto traducido.
 Tono natural y profesional, como lo escribiría un periodista musical nativo. No agregues ni quites información.
 Deja escritos igual, con sus mismas letras, los nombres de personas, grupos, discos, canciones, festivales, salas, medios e instrumentos de marca. Las ciudades y países sí se traducen.
+Aunque el idioma use otro alfabeto, esos nombres van con letras latinas dentro de la frase. Ejemplo en coreano: "productor de Hilda Matilda" → "Hilda Matilda 프로듀서". Ejemplo en ruso: "ex Los Palmas" → "экс-участник Los Palmas".
 Nombres que no se tocan: ' . implode('; ', $nombres) . '.
 Conserva los saltos de línea y los números.',
         $numerados,

@@ -1,26 +1,26 @@
 <?php
-// Convierte una ficha en PDF con el Chrome o el Edge del equipo, sin abrir ventana.
+// Convierte una ficha en PDF con el Chrome, Brave o Edge del equipo, sin abrir ventana.
 
 const CARPETA_PDF = __DIR__ . '/../fichas/pdf/';
 
 function buscarNavegador() {
-    $lugares = [
-        $_ENV['CHROME'] ?? '',
-        'C:/Program Files/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-        (getenv('LOCALAPPDATA') ?: '') . '/Google/Chrome/Application/chrome.exe',
-        'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-        'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-        '/usr/bin/google-chrome',
-        '/usr/bin/chromium',
-        '/usr/bin/chromium-browser',
+    $programas = [
+        'Google/Chrome/Application/chrome.exe',
+        'BraveSoftware/Brave-Browser/Application/brave.exe',
+        'Microsoft/Edge/Application/msedge.exe',
     ];
+    $lugares = [$_ENV['CHROME'] ?? ''];
+    foreach ($programas as $p) {
+        // en Windows se instalan para todos o solo para un usuario
+        array_push($lugares, "C:/Program Files/$p", "C:/Program Files (x86)/$p", ...(glob("C:/Users/*/AppData/Local/$p") ?: []));
+    }
+    array_push($lugares, '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser');
     foreach ($lugares as $l) {
         if ($l !== '' && @is_file($l)) {
             return $l;
         }
     }
-    throw new RuntimeException('No se encontró Chrome ni Edge para crear el PDF');
+    throw new RuntimeException('No se encontró Chrome, Brave ni Edge para crear el PDF');
 }
 
 // El panel solo puede ser el de este mismo equipo, o el que diga URL_PANEL
@@ -141,7 +141,7 @@ function crearPdf($campana, $idioma, $grupo) {
             curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 5, CURLOPT_PROXY => '']);
             $paginas = json_decode((string) curl_exec($ch), true) ?: [];
             curl_close($ch);
-            return array_values(array_filter($paginas, fn($p) => $p['type'] === 'page'))[0]['webSocketDebuggerUrl'] ?? null;
+            return array_values(array_filter($paginas, fn($p) => $p['type'] === 'page' && str_contains($p['url'], '/ficha-pdf/')))[0]['webSocketDebuggerUrl'] ?? null;
         }, $limite, 'Chrome no abrió la ficha');
         $chrome = new Navegador($pagina, $limite + 20);
         esperarA(
