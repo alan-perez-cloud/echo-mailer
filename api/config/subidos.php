@@ -5,8 +5,11 @@ const CARPETA_SUBIDOS = __DIR__ . '/../archivos/subidos/';
 const RUTA_SUBIDOS = '/archivos/subidos/';
 const RUTA_PDF = '/fichas/pdf/';
 
-// Dirección pública de la carpeta api
+// Dirección de la carpeta api que verán los medios en sus enlaces
 function direccionApi() {
+    if ($publica = entorno('URL_PUBLICA')) {
+        return rtrim($publica, '/');
+    }
     $seguro = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
     return ($seguro ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME'], 2);
 }

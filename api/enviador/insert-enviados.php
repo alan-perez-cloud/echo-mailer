@@ -42,9 +42,6 @@ if (!$con) {
 
 
 
- file_put_contents('log.txt', "Ejecutado en: " . date('Y-m-d H:i:s') . "\n", FILE_APPEND);
-
-
 	echo "Emails insertados exitosamente."; 
 
 	// echo "Campaña recibida" . json_encode($datosCampana) . "\n";

@@ -22,6 +22,8 @@ Hay que entrar con usuario y contraseña, y la API no responde a nadie más. El 
 
 Si Groq no responde, los mensajes quedan en Pendiente y se intenta más tarde. Ya no se clasifica buscando palabras.
 
+La instalación del servidor, las tareas automáticas y el panel en Netlify están preparados en `despliegue/`.
+
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 
 ## 3.0.0, 17 de febrero de 2026: Orden por secciones y tareas automáticas

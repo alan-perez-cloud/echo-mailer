@@ -8,7 +8,7 @@ Lo que antes llevaba semanas de trabajo manual, ahora se realiza en minutos: env
 ## Funcionalidad destacada
 - Envía emails masivos con plantillas y archivos asignados según el idioma del contacto.
 - Extrae respuestas automáticamente desde bandejas de correo mediante IMAP.
-- Analiza y clasifica respuestas con IA + regex + 2 tokens para máxima confiabilidad.
+- Analiza y clasifica las respuestas con IA. Si la IA no responde, quedan pendientes: nunca adivina.
 - Asigna tareas automáticamente: enviar audio, video, ficha técnica o marcar para revisión manual si algo está fuera de contexto.
 - Organiza PDFs y archivos por idioma.
 - Genera estadísticas de envío y seguimiento de la campaña con gráficos personalizados usando la librería Chart y colores de marca.
@@ -16,7 +16,7 @@ Lo que antes llevaba semanas de trabajo manual, ahora se realiza en minutos: env
 ## Tecnologías utilizadas
 - **Frontend:** Vue 3 (script setup) con Bootstrap personalizado.
 - **Backend:** PHP, PHPMailer, IMAP.
-- **IA:** Sistema robusto de análisis de mensajes con 2 tokens y regex.
+- **IA:** Groq, con varios tokens que se turnan.
 - **Visualización:** Librería Chart personalizada con colores de marca.
 
 ## Estado actual

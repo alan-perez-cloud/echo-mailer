@@ -67,11 +67,13 @@ if (!$credenciales) {
 // conseguir contactos pendientes con estado = 0
 // ============================================
 $correo = columnaCorreo();
-$sql = "SELECT e.id, e.id_contacto, e.estado,
+// los que ya fallaron van al final, después de los que faltan por primera vez
+$sql = "SELECT e.id, e.id_contacto, e.estado, e.intentos,
                c.secondary_language, c.media_type, c.$correo AS email, c.name
         FROM enviados e
         INNER JOIN media_contacts c ON e.id_contacto = c.id
-        WHERE e.campaña_id = ? AND e.estado = 0 
+        WHERE e.campaña_id = ? AND e.estado = 0
+        ORDER BY e.intentos, e.id
         LIMIT 20";
 
 $stmt = $connec->prepare($sql);
@@ -139,6 +141,7 @@ foreach($contactos as $contacto){
     $mensajesParaEnviar[] = [
         'id_enviado'=>$contacto['id'],
         'id_contacto'=>$contacto['id_contacto'],
+        'intentos'=>(int) $contacto['intentos'],
         'destinatario'=>(string) $contacto['email'],
         'nombre'=>$contacto['name'],
         'asunto'=>$asunto,
@@ -214,7 +217,8 @@ try{
                 pausarPorFallo($connec, $idCampana, "Se cortó el envío: $motivo");
                 break;
             }
-            if (++$seguidos >= MAX_SEGUIDOS) {
+            // un reintento que vuelve a fallar es cosa de ese correo, no de la cuenta
+            if ($item['intentos'] === 0 && ++$seguidos >= MAX_SEGUIDOS) {
                 $detalle = mb_substr($e->getMessage(), 0, 200);
                 pausarPorFallo($connec, $idCampana, "$seguidos correos seguidos rechazados. $detalle");
                 break;

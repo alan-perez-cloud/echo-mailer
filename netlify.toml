@@ -1,0 +1,24 @@
+# El panel va en Netlify. En Site settings > Environment variables: VITE_API=https://IP-DEL-SERVIDOR/api
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Los enlaces que reciben los medios salen con la dirección de Netlify y llegan al servidor.
+# Reemplazar IP-DEL-SERVIDOR al desplegar.
+[[redirects]]
+  from = "/api/*"
+  to = "https://IP-DEL-SERVIDOR/api/:splat"
+  status = 200
+  force = true
+
+# Cualquier otra dirección la resuelve el panel
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "same-origin"

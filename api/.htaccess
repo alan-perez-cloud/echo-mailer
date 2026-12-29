@@ -8,6 +8,11 @@
     SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1
 </IfModule>
 
+# Las bibliotecas las usa PHP por dentro, nadie las pide por web
+<IfModule mod_alias.c>
+    RedirectMatch 403 "/vendor/"
+</IfModule>
+
 # Listados, notas y archivos antiguos que el panel ya no usa
 <IfModule mod_autoindex.c>
     Options -Indexes
