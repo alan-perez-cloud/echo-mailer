@@ -289,7 +289,7 @@
                     class="form-check-input mi-checkbox"
                     type="checkbox"
                     id="flexCheckIndeterminate"
-                    :disabled="deshabilitarChecks"
+                    :disabled="deshabilitarChecks || datosFiltrados.every(fueEnviado)"
                     @change="selectAllChecks"
                   />
                   <label
