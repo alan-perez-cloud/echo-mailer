@@ -400,6 +400,7 @@ body,
   color: var(--rojo-claro) !important;
 }
 
+#app .lista-archivos li > a:hover,
 #app .lista-archivos li > button:not(.chico):hover {
   background: var(--realce) !important;
 }

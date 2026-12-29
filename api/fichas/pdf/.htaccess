@@ -1,0 +1,8 @@
+# Entrega el PDF entero y de una vez: en Windows, Apache puede quedarse a medias al mandarlo por partes
+EnableSendfile Off
+EnableMMAP Off
+AddType application/pdf .pdf
+<IfModule mod_headers.c>
+  RequestHeader unset Range
+  Header set Accept-Ranges none
+</IfModule>
