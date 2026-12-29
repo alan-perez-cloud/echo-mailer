@@ -81,6 +81,7 @@
           :copia="copia"
           @cambio="cambiarTexto"
           @aprobada="marcarAprobada"
+          @archivos="alArchivos"
         />
       </template>
     </div>
@@ -227,10 +228,12 @@ const cambiarTexto = (codigo, de, a) => {
   c.aprobada_el = null;
 };
 
-// al aprobar una pasa a la siguiente que falta
+// al aprobar una pasa a la siguiente que falta; con la última, a ver todas en Archivos
 const marcarAprobada = (codigo) => {
   copias.value.find((c) => c.idioma === codigo).aprobada_el = new Date().toISOString();
-  viendo.value = copias.value.find((c) => !c.aprobada_el)?.idioma || codigo;
+  const falta = copias.value.find((c) => !c.aprobada_el);
+  if (falta) viendo.value = falta.idioma;
+  else alArchivos();
 };
 </script>
 

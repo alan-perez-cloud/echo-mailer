@@ -47,9 +47,11 @@
           <span>La letra se achicó un poco para que entre.</span>
         </div>
         <p v-if="fallo" class="aviso" role="alert">{{ fallo }}</p>
-        <button type="button" class="accion-principal" :disabled="!!copia.aprobada_el || !entra || aprobando" @mousedown.prevent @click="aprobar">
-          <i class="bi bi-check-lg" aria-hidden="true"></i>
-          {{ textoBoton }}
+        <button v-if="copia.aprobada_el" type="button" class="accion-principal" @click="emit('archivos')">
+          <i class="bi bi-folder2-open" aria-hidden="true"></i> Ver en Archivos
+        </button>
+        <button v-else type="button" class="accion-principal" :disabled="!entra || aprobando" @mousedown.prevent @click="aprobar">
+          <i class="bi bi-check-lg" aria-hidden="true"></i> {{ textoBoton }}
         </button>
       </footer>
     </section>
@@ -68,7 +70,7 @@ const props = defineProps({
   original: { type: Object, required: true },
   copia: { type: Object, required: true },
 });
-const emit = defineEmits(["cambio", "aprobada"]);
+const emit = defineEmits(["cambio", "aprobada", "archivos"]);
 
 const enIdioma = computed(() => nombreIdioma(props.copia.idioma));
 const textos = computed(() => textosDe(props.original.datos));
@@ -80,10 +82,9 @@ const entra = computed(() => ajuste.value.cabe && entraOriginal.value);
 const fallo = ref("");
 const aprobando = ref(false);
 
-const textoBoton = computed(() => {
-  if (aprobando.value) return "Creando el PDF...";
-  return props.copia.aprobada_el ? `${enIdioma.value} aprobado` : `Aprobar ${enIdioma.value.toLowerCase()}`;
-});
+const textoBoton = computed(() =>
+  aprobando.value ? "Creando el PDF..." : `Aprobar ${enIdioma.value.toLowerCase()}`,
+);
 
 const editando = ref("");
 const borrador = ref("");
