@@ -49,6 +49,9 @@
             <span v-if="a.tipo === 'ficha'">
               <Bandera :idioma="a.idioma" /> {{ nombreIdioma(a.idioma) }}
             </span>
+            <span v-else class="archivo-guardado">
+              {{ nombreArchivo(a.url) }}<template v-if="duraciones[a.url]">, {{ reloj(duraciones[a.url]) }}</template>
+            </span>
           </div>
           <a
             :href="a.url"
@@ -131,16 +134,32 @@
           </div>
         </div>
 
+        <div v-if="guardado">
+          <span class="rotulo">Guardado ahora</span>
+          <div class="elegido">
+            <VistaArchivo
+              :tipo="guardado.tipo"
+              :url="guardado.url"
+              :nombre="nombreArchivo(guardado.url)"
+              :imagen="miniaturas[guardado.id]"
+              :directo="esDirecto(guardado.url)"
+            />
+          </div>
+        </div>
+
         <div v-if="tipo">
-          <span class="rotulo">{{ formatos[tipo].rotulo }}</span>
+          <span class="rotulo">{{ guardado ? "Reemplazar por" : formatos[tipo].rotulo }}</span>
           <div v-if="archivo" class="elegido">
             <div class="fila">
-              <img v-if="vistaPrevia" class="miniatura" :src="vistaPrevia" alt="" />
-              <i v-else class="bi" :class="tipos[tipo].icono" aria-hidden="true"></i>
-              <div>
-                <strong>{{ archivo.name }}</strong>
-                <span>{{ subiendo && hecho ? avance(hecho, archivo.size, inicio) : peso(archivo.size) }}</span>
-              </div>
+              <VistaArchivo
+                class="nueva"
+                :tipo="tipo"
+                :url="local"
+                :nombre="archivo.name"
+                :detalle="subiendo && hecho ? avance(hecho, archivo.size, inicio) : peso(archivo.size)"
+                :imagen="vistaPrevia"
+                directo
+              />
               <button type="button" :aria-label="subiendo ? 'Cancelar subida' : 'Quitar archivo'" @click="quitarArchivo">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
               </button>
@@ -187,12 +206,6 @@
               placeholder="Pega aquí el enlace"
             />
           </div>
-        </div>
-
-        <div v-if="reemplaza">
-          <p v-if="reemplaza" class="nota">
-            Ya hay uno guardado: este lo va a reemplazar.
-          </p>
         </div>
       </div>
 
@@ -308,8 +321,22 @@ import { API } from "@/api";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import Bandera from "./Bandera.vue";
+import VistaArchivo from "./VistaArchivo.vue";
 import { listaIdiomas, nombreIdioma } from "@/idiomas";
-import { avance, extension, formatos, miniaturaDe, peso, sacarMiniatura, subir } from "@/subida";
+import {
+  avance,
+  esDirecto,
+  esNuestro,
+  extension,
+  formatos,
+  medirDuracion,
+  miniaturaDe,
+  nombreArchivo,
+  peso,
+  reloj,
+  sacarMiniatura,
+  subir,
+} from "@/subida";
 
 const tipos = {
   audio: { nombre: "Audio", corto: "Audio", icono: "bi-music-note-beamed" },
@@ -348,6 +375,15 @@ const miniaturas = computed(() =>
       .map((a) => [a.id, miniaturaDe(a.url)]),
   ),
 );
+
+const duraciones = ref({});
+watch(archivosFiltrados, (lista) => {
+  for (const { url } of lista) {
+    if (url in duraciones.value || !esDirecto(url)) continue;
+    duraciones.value[url] = 0;
+    medirDuracion(url).then((d) => (duraciones.value[url] = d));
+  }
+});
 
 const pedir = (ruta, datos) =>
   fetch(
@@ -395,7 +431,8 @@ const abrir = (archivo = null) => {
   editando.value = archivo;
   tipo.value = archivo?.tipo || "";
   idioma.value = archivo?.idioma || "";
-  url.value = archivo?.url || "";
+  // el enlace de lo que está guardado aquí no se toca a mano
+  url.value = archivo && !esNuestro(archivo.url) ? archivo.url : "";
   if (!route.query.ver) router.push({ query: { ver: "archivo" } });
 };
 const cerrar = () => router.back();
@@ -407,6 +444,7 @@ const editar = (a) =>
 /* archivo elegido en este equipo */
 const archivo = ref(null);
 const miniatura = ref(null);
+const local = ref("");
 const vistaPrevia = ref("");
 const encima = ref(false);
 const falloArchivo = ref("");
@@ -419,7 +457,9 @@ let corte = null;
 const quitarArchivo = () => {
   corte?.abort();
   URL.revokeObjectURL(vistaPrevia.value);
+  URL.revokeObjectURL(local.value);
   archivo.value = null;
+  local.value = "";
   miniatura.value = null;
   vistaPrevia.value = "";
   falloArchivo.value = "";
@@ -436,6 +476,7 @@ const elegirArchivo = async (f) => {
     falloArchivo.value = `Ese archivo no sirve aquí. Tiene que ser ${formatos[tipo.value].tipos}.`;
     return;
   }
+  local.value = URL.createObjectURL(f);
   archivo.value = f;
   if (tipo.value !== "video") return;
   const imagen = await sacarMiniatura(f);
@@ -493,8 +534,17 @@ const reemplaza = computed(() => {
   const otro = existente(tipo.value, idioma.value);
   return otro && otro.id !== editando.value?.id ? otro : null;
 });
+// lo que ya hay guardado de este tipo, para verlo antes de cambiarlo
+const guardado = computed(() => existente(tipo.value, idioma.value));
+// una ficha subida puede cambiar de idioma sin subirla otra vez
+const mudada = computed(
+  () => editando.value && esNuestro(editando.value.url) && tipo.value === "ficha" && editando.value.idioma !== idioma.value,
+);
 const completo = computed(
-  () => tipo.value && (archivo.value || url.value) && (tipo.value !== "ficha" || idioma.value),
+  () =>
+    tipo.value &&
+    (archivo.value || mudada.value || (url.value && url.value !== guardado.value?.url)) &&
+    (tipo.value !== "ficha" || idioma.value),
 );
 
 const guardar = async () => {
@@ -504,7 +554,7 @@ const guardar = async () => {
   const datos = {
     tipo: tipo.value,
     idioma: tipo.value === "ficha" ? idioma.value : null,
-    url: url.value,
+    url: url.value || editando.value.url,
   };
   const destino = reemplaza.value || editando.value;
   try {
@@ -829,8 +879,7 @@ function mostrarToastError(mensaje) {
   line-height: 1;
 }
 
-.soltar span,
-.elegido span {
+.soltar span {
   color: var(--texto-suave);
 }
 
@@ -847,29 +896,22 @@ function mostrarToastError(mensaje) {
   border-radius: 14px;
 }
 
-.elegido .fila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.elegido .fila > i {
-  color: var(--oro-claro);
-  font-size: 1.8rem;
-}
-
-.elegido .fila > div {
+.nueva {
   flex: 1;
   min-width: 0;
 }
 
-.elegido strong,
-.elegido .fila span {
-  display: block;
+.archivo-guardado {
   overflow-wrap: anywhere;
 }
 
-.elegido button {
+.elegido .fila {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.elegido .fila > button {
   flex: none;
   width: 44px;
   height: 44px;
@@ -879,7 +921,7 @@ function mostrarToastError(mensaje) {
   color: var(--texto);
 }
 
-.elegido button:hover {
+.elegido .fila > button:hover {
   background: var(--realce);
 }
 
@@ -1035,6 +1077,10 @@ function mostrarToastError(mensaje) {
 
   .lista-archivos li {
     padding: 0 6px 0 16px;
+  }
+
+  .lista-archivos .miniatura {
+    width: 64px;
   }
 
   .lista-archivos li > a,

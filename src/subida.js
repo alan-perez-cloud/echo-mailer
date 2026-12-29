@@ -54,6 +54,36 @@ export const miniaturaDe = (url) => {
   return id ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : "";
 };
 
+export const reloj = (segundos) => {
+  const s = Math.round(segundos || 0);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
+
+// guardado en nuestro servidor, sea subido o creado aquí
+export const esNuestro = (url) => /\/(archivos\/subidos|fichas\/pdf)\//.test(url);
+
+// el enlace termina en un archivo que el navegador puede reproducir
+export const esDirecto = (url) => /\.(wav|flac|mp3|mp4|mov)(\?|$)/i.test(url);
+
+// cómo se reconoce en la lista: el nombre del archivo, o el sitio del enlace
+export const nombreArchivo = (url) => {
+  try {
+    const u = new URL(url);
+    return esNuestro(url) || esDirecto(url) ? decodeURIComponent(u.pathname.split("/").pop()) : u.hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+export const medirDuracion = (url) =>
+  new Promise((listo) => {
+    const medio = document.createElement("video");
+    medio.preload = "metadata";
+    medio.onloadedmetadata = () => listo(medio.duration);
+    medio.onerror = () => listo(0);
+    medio.src = url;
+  });
+
 const PARTE = 4 * MB;
 
 export const subir = async ({ archivo, campana, tipo, idioma, miniatura, senal, alAvanzar }) => {
