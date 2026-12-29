@@ -60,7 +60,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { codigoWeb, pedirFicha, textosDe, traducida } from "@/fichas";
+import { aprobarFicha, codigoWeb, pedirFicha, textosDe, traducida } from "@/fichas";
 import { nombreIdioma } from "@/idiomas";
 import Bandera from "../Bandera.vue";
 import FichaHoja from "./FichaHoja.vue";
@@ -139,7 +139,7 @@ const aprobar = async () => {
   guardarTexto();
   if ((await guardado) !== false) {
     await hacer(async () => {
-      await pedirFicha(props.campana, "aprobar", { idioma });
+      await aprobarFicha(props.campana, idioma);
       emit("aprobada", idioma);
     });
   }

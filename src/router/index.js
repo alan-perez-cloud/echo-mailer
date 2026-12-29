@@ -5,7 +5,6 @@ import Campanas from '@/components/Campanas.vue'
 import Archivos from '@/components/Archivos.vue'
 import Cuentas from '@/components/Cuentas.vue'
 import Fichas from '@/components/fichas/Fichas.vue'
-import FichaPdf from '@/components/fichas/FichaPdf.vue'
 import Login from '@/components/Login.vue'
 import Usuario from '@/components/Usuario.vue'
 import Registro from '@/components/Registro.vue'
@@ -45,12 +44,6 @@ const routes = [
     path: '/ficha/:campana/:paso?',
     name: 'ficha',
     component: Fichas
-  },
-  {
-    path: '/ficha-pdf/:campana/:idioma',
-    name: 'ficha-pdf',
-    component: FichaPdf,
-    meta: { sola: true }
   },
   {
     path: '/login',

@@ -12,6 +12,24 @@ export const pedirFicha = (campana, accion, datos = {}) =>
       return r;
     });
 
+// Los PDF se arman en el navegador con lo que está guardado en este momento, y se suben ya hechos
+export const aprobarFicha = async (campana, idioma) => {
+  const fichas = await pedirFicha(campana);
+  const original = fichas.find((f) => f.original);
+  const copia = fichas.find((f) => !f.original && f.idioma === idioma);
+  if (!original || !copia) throw new Error("Esa ficha ya no existe");
+  const { crearPdf } = await import("@/pdfFicha");
+  const datos = new FormData();
+  datos.append("accion", "aprobar");
+  datos.append("campana", campana);
+  datos.append("idioma", idioma);
+  datos.append("copia", await crearPdf(traducida(original.datos, copia.datos), idioma), "copia.pdf");
+  // la original se aprueba con la primera copia
+  if (!original.aprobada_el) datos.append("original", await crearPdf(original.datos, original.idioma), "original.pdf");
+  const r = await fetch(`${API}/fichas/fichas.php`, { method: "POST", body: datos }).then((r) => r.json());
+  if (r.error) throw new Error(r.error);
+};
+
 export const urlFoto = (foto) => (foto ? `${API}/fichas/fotos/${foto}` : "");
 
 // La foto se achica aquí, antes de subirla: así pesa poco y el servidor no necesita nada especial

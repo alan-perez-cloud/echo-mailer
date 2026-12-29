@@ -10,9 +10,11 @@
     "test:unit": "vitest"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
     "bootstrap": "^5.3.6",
     "chart.js": "^4.5.0",
     "dayjs": "^1.11.19",
+    "pdf-lib": "^1.17.1",
     "pinia": "^2.2.6",
     "vue": "^3.5.13",
     "vue-chartjs": "^5.3.2",

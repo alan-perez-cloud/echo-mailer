@@ -2,14 +2,11 @@ import { API } from "@/api";
 
 const CLAVE = "echo-sesion";
 
-// la ficha que se vuelve PDF la abre el servidor, con una llave propia al final de la dirección
-let llave = location.pathname.startsWith("/ficha-pdf/") ? location.hash.slice(1) : "";
-if (!llave) {
-  try {
-    llave = localStorage.getItem(CLAVE) || "";
-  } catch {
-    // sin permiso para guardar, la sesión dura lo que la pestaña
-  }
+let llave = "";
+try {
+  llave = localStorage.getItem(CLAVE) || "";
+} catch {
+  // sin permiso para guardar, la sesión dura lo que la pestaña
 }
 
 export const haySesion = () => !!llave;

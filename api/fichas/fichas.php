@@ -7,10 +7,10 @@ require __DIR__ . '/../vendor/autoload.php';
 require_once __DIR__ . '/../config/conexion.php';
 require_once __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/groq_fichas.php';
-require __DIR__ . '/../config/pdf_ficha.php';
 require __DIR__ . '/../config/subidos.php';
 
 const CARPETA_FOTOS = __DIR__ . '/fotos/';
+const CARPETA_PDF = __DIR__ . '/pdf/';
 
 function buscarFicha($con, $campana, $idioma = null) {
     $stmt = $con->prepare("SELECT * FROM fichas WHERE `id_campaña` = ? AND " . ($idioma ? "original = 0 AND idioma = ?" : "original = 1"));
@@ -112,8 +112,20 @@ function quitarPdf($con, $campana, $idioma = null) {
     }
 }
 
-function publicarPdf($con, $campana, $idioma, $grupo) {
-    $archivo = crearPdf($con, $campana, $idioma, $grupo);
+// El PDF llega hecho desde el navegador: aquí solo se comprueba y se guarda
+function guardarPdf($campo, $idioma, $grupo) {
+    $f = $_FILES[$campo] ?? null;
+    if (!$f || $f['error'] !== UPLOAD_ERR_OK || file_get_contents($f['tmp_name'], false, null, 0, 5) !== '%PDF-') {
+        throw new RuntimeException('El PDF no llegó completo. Vuelve a intentarlo');
+    }
+    $archivo = nombreLimpio($grupo, 'Ficha') . "-$idioma-" . bin2hex(random_bytes(5)) . '.pdf';
+    if (!move_uploaded_file($f['tmp_name'], CARPETA_PDF . $archivo)) {
+        throw new RuntimeException('No se pudo guardar el PDF en el servidor');
+    }
+    return $archivo;
+}
+
+function publicarPdf($con, $campana, $idioma, $archivo) {
     $url = direccionApi() . RUTA_PDF . $archivo;
     quitarPdf($con, $campana, $idioma);
     // un lanzamiento lleva una sola ficha por idioma: si había otra puesta a mano, sale
@@ -132,6 +144,18 @@ $campana = 0;
 $accion = 'leer';
 try {
     $con = conectar();
+    if (isset($_GET['foto'])) {
+        // la foto para armar el PDF: el navegador solo puede usarla si llega por la API
+        $foto = CARPETA_FOTOS . basename($_GET['foto']);
+        if (!preg_match('/^\d+-[a-f0-9]{16}\.jpg$/', $_GET['foto']) || !is_file($foto)) {
+            http_response_code(404);
+            exit;
+        }
+        header('Content-Type: image/jpeg');
+        header('Content-Length: ' . filesize($foto));
+        readfile($foto);
+        exit;
+    }
     if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         $campana = intval($_GET['campana'] ?? 0);
         $stmt = $con->prepare("SELECT idioma, original, datos, aprobada_el FROM fichas WHERE `id_campaña` = ?");
@@ -215,8 +239,13 @@ try {
                 throw new RuntimeException('Esa ficha ya no existe');
             }
             // la original se aprueba con la primera copia: se revisan una al lado de la otra
-            foreach ($original['aprobada_el'] ? [$copia] : [$original, $copia] as $f) {
-                publicarPdf($con, $campana, $f['idioma'], $original['datos']['nombre']);
+            // primero se guardan todos los archivos: si uno llega mal, no queda aprobada a medias
+            $listas = [];
+            foreach ($original['aprobada_el'] ? ['copia' => $copia] : ['original' => $original, 'copia' => $copia] as $cual => $f) {
+                $listas[] = [$f, guardarPdf($cual, $f['idioma'], $original['datos']['nombre'])];
+            }
+            foreach ($listas as [$f, $archivo]) {
+                publicarPdf($con, $campana, $f['idioma'], $archivo);
                 $con->prepare("UPDATE fichas SET aprobada_el = NOW() WHERE id = ?")->execute([$f['id']]);
             }
             break;
