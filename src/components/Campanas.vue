@@ -36,7 +36,7 @@
             </a>
           </td>
 
-          <td class="align-middle dato">{{ c.fecha_creacion.split(" ")[0] }}</td>
+          <td class="align-middle dato text-nowrap">{{ c.fecha_creacion.split(" ")[0] }}</td>
 
           <td class="align-middle dato">{{ c.sender_name }}</td>
 

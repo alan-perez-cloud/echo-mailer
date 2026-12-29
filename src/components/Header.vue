@@ -1,6 +1,6 @@
 <template>
   <div class="echo-nav">
-    <nav class="navbar navbar-expand-lg bg-secondary fixed-top">
+    <nav class="navbar navbar-expand-md bg-secondary fixed-top">
       <div class="container-fluid">
         <router-link class="navbar-brand" to="/enviador">
           <div class="logo-container">
@@ -177,7 +177,7 @@ nav.navbar {
   display: none;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 767px) {
   .seccion-actual {
     display: flex;
     align-items: center;
@@ -192,6 +192,19 @@ nav.navbar {
 
   .seccion-actual i {
     color: var(--accion-echo);
+  }
+}
+
+/* tablet y ventanas angostas: las secciones en la barra, sin menú desplegable */
+@media (min-width: 768px) and (max-width: 991px) {
+  nav.navbar {
+    padding-inline: 8px;
+  }
+
+  .echoLi .nav-link {
+    padding-inline: 10px;
+    font-size: 1rem;
+    white-space: nowrap;
   }
 }
 </style>

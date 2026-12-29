@@ -981,3 +981,11 @@ body,
     text-align: left;
   }
 }
+
+@media (min-width: 576px) and (max-width: 991px) {
+  #app .btn-campaña {
+    flex: 0 0 auto !important;
+    padding-inline: 20px !important;
+    white-space: nowrap;
+  }
+}
