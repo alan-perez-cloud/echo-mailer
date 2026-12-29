@@ -1,4 +1,4 @@
-# Instala Echo en una copia del servidor (Amazon Linux 2023 con Caddy y un PrintCraft de mentira). No toca el real.
+# Instala Echo en una copia del servidor (su misma versión de Amazon Linux, con Caddy y un PrintCraft de mentira). No toca el real.
 name: Probar instalador
 
 on:
@@ -17,13 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Compilar la extensión del correo
-        run: docker run --rm -v "$PWD":/obra amazonlinux:2023 bash /obra/despliegue/compilar-imap.sh
+        run: docker run --rm -v "$PWD":/obra amazonlinux:2023.12.20260831.0 bash /obra/despliegue/compilar-imap.sh
       - uses: actions/upload-artifact@v4
         with: { name: imap-so, path: imap.so, retention-days: 7 }
       - name: Levantar la copia del servidor
         run: |
           docker build -q -t servidor - <<'FIN'
-          FROM amazonlinux:2023
+          FROM amazonlinux:2023.12.20260831.0
           RUN dnf install -y -q systemd procps-ng util-linux shadow-utils tar gzip python3 php8.5-cli git unzip sudo iproute openssl findutils && dnf clean all
           RUN curl -fsSL https://github.com/caddyserver/caddy/releases/download/v2.11.2/caddy_2.11.2_linux_amd64.tar.gz | tar xz -C /usr/local/bin caddy
           CMD ["/usr/sbin/init"]
