@@ -14,7 +14,7 @@ Cada cuenta se puede probar con un botón, que envía un correo a la misma cuent
 
 Estilo nuevo, Escenario: azul noche con luz dorada, paneles de cristal y letras propias.
 
-Las fichas del artista se crean desde Archivos: se llenan los datos una vez, se copian en los idiomas elegidos y se aprueban una por una. Lo que queda vacío no aparece.
+Las fichas del artista se crean desde Archivos: se llenan los datos una vez, se copian en los idiomas elegidos y se aprueban una por una. Lo que queda vacío no aparece. Al aprobar cada una se crea su PDF y queda en Archivos.
 
 Las claves salieron del código y ahora van en un archivo aparte. Hay que importar los cambios de `sql/`.
 

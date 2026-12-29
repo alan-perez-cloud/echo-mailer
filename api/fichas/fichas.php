@@ -12,6 +12,7 @@ require __DIR__ . '/../vendor/autoload.php';
 require __DIR__ . '/../config/conexion.php';
 require __DIR__ . '/../config/logs.php';
 require __DIR__ . '/../config/groq_fichas.php';
+require __DIR__ . '/../config/pdf_ficha.php';
 
 const CARPETA_FOTOS = __DIR__ . '/fotos/';
 
@@ -105,6 +106,29 @@ function traducirFicha($con, $campana, $idioma) {
     }
 }
 
+const RUTA_PDF = '/fichas/pdf/';
+
+// Quita de Archivos las fichas en PDF que ya no valen. Los enlaces puestos a mano no se tocan.
+function quitarPdf($con, $campana, $idioma = null) {
+    $stmt = $con->prepare("SELECT id, url FROM archivos WHERE `campaña_id` = ? AND tipo = 'ficha' AND url LIKE ?" . ($idioma ? " AND idioma = ?" : ""));
+    $stmt->execute([$campana, '%' . RUTA_PDF . '%', ...($idioma ? [$idioma] : [])]);
+    foreach ($stmt->get_result()->fetch_all(MYSQLI_ASSOC) as $a) {
+        $con->prepare("DELETE FROM archivos WHERE id = ?")->execute([$a['id']]);
+        @unlink(CARPETA_PDF . basename($a['url']));
+    }
+}
+
+function publicarPdf($con, $campana, $idioma, $grupo) {
+    $archivo = crearPdf($campana, $idioma, $grupo);
+    $url = (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS'] === 'off' ? 'http' : 'https') . '://' . $_SERVER['HTTP_HOST']
+        . dirname($_SERVER['SCRIPT_NAME'], 2) . RUTA_PDF . $archivo;
+    quitarPdf($con, $campana, $idioma);
+    // un lanzamiento lleva una sola ficha por idioma
+    $con->prepare("DELETE FROM archivos WHERE `campaña_id` = ? AND tipo = 'ficha' AND idioma = ?")->execute([$campana, $idioma]);
+    $con->prepare("INSERT INTO archivos (`campaña_id`, tipo, idioma, url) VALUES (?, 'ficha', ?, ?)")->execute([$campana, $idioma, $url]);
+    registrarLog($con, 'ficha', 'ok', $campana, null, "PDF creado: $archivo");
+}
+
 $con = null;
 $campana = 0;
 $accion = 'leer';
@@ -151,6 +175,7 @@ try {
             }
             if (!$antes || $antes['datos'] != $datos) {
                 guardarFicha($con, $campana, $idioma, 1, $datos);
+                quitarPdf($con, $campana);
                 // las copias llevan la foto y los nombres de la original: hay que mirarlas otra vez
                 $con->prepare("UPDATE fichas SET aprobada_el = NULL WHERE `id_campaña` = ?")->execute([$campana]);
             }
@@ -158,6 +183,9 @@ try {
 
         case 'idiomas':
             $elegidos = array_map('idiomaValido', $d['idiomas'] ?? []);
+            foreach (array_diff(array_keys(IDIOMAS_FICHA), $elegidos, [buscarFicha($con, $campana)['idioma'] ?? '']) as $fuera) {
+                quitarPdf($con, $campana, $fuera);
+            }
             $stmt = $con->prepare("DELETE FROM fichas WHERE `id_campaña` = ? AND original = 0 AND NOT FIND_IN_SET(idioma, ?)");
             $stmt->execute([$campana, implode(',', $elegidos)]);
             break;
@@ -179,10 +207,20 @@ try {
             }
             $f['datos'][$de] = $a;
             guardarFicha($con, $campana, $f['idioma'], 0, $f['datos']);
+            quitarPdf($con, $campana, $f['idioma']);
             break;
 
         case 'aprobar':
-            $con->prepare("UPDATE fichas SET aprobada_el = NOW() WHERE `id_campaña` = ? AND idioma = ?")->execute([$campana, idiomaValido($d['idioma'] ?? '')]);
+            $original = buscarFicha($con, $campana);
+            $copia = buscarFicha($con, $campana, idiomaValido($d['idioma'] ?? ''));
+            if (!$original || !$copia) {
+                throw new RuntimeException('Esa ficha ya no existe');
+            }
+            // la original se aprueba con la primera copia: se revisan una al lado de la otra
+            foreach ($original['aprobada_el'] ? [$copia] : [$original, $copia] as $f) {
+                publicarPdf($con, $campana, $f['idioma'], $original['datos']['nombre']);
+                $con->prepare("UPDATE fichas SET aprobada_el = NOW() WHERE id = ?")->execute([$f['id']]);
+            }
             break;
 
         default:

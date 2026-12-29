@@ -8,7 +8,7 @@
     <div class="hojas" :class="viendo">
       <div class="de-original">
         <div class="cual"><Bandera :idioma="original.idioma" /> Original</div>
-        <FichaHoja :datos="original.datos" :idioma="original.idioma" />
+        <FichaHoja :datos="original.datos" :idioma="original.idioma" @ajuste="entraOriginal = $event.cabe" />
       </div>
       <div class="de-copia">
         <div class="cual"><Bandera :idioma="copia.idioma" /> {{ enIdioma }}</div>
@@ -38,7 +38,7 @@
         </div>
       </div>
       <footer>
-        <div v-if="!ajuste.cabe" class="nota-letra mal">
+        <div v-if="!entra" class="nota-letra mal">
           <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
           <span>Hay demasiado texto para una página. Acorta alguno.</span>
         </div>
@@ -47,9 +47,9 @@
           <span>La letra se achicó un poco para que entre.</span>
         </div>
         <p v-if="fallo" class="aviso" role="alert">{{ fallo }}</p>
-        <button type="button" class="accion-principal" :disabled="!!copia.aprobada_el || !ajuste.cabe || aprobando" @mousedown.prevent @click="aprobar">
+        <button type="button" class="accion-principal" :disabled="!!copia.aprobada_el || !entra || aprobando" @mousedown.prevent @click="aprobar">
           <i class="bi bi-check-lg" aria-hidden="true"></i>
-          {{ copia.aprobada_el ? `${enIdioma} aprobado` : `Aprobar ${enIdioma.toLowerCase()}` }}
+          {{ textoBoton }}
         </button>
       </footer>
     </section>
@@ -75,8 +75,15 @@ const textos = computed(() => textosDe(props.original.datos));
 const traduccion = computed(() => traducida(props.original.datos, props.copia.datos));
 const viendo = ref("copia");
 const ajuste = ref({ letra: 1, cabe: true });
+const entraOriginal = ref(true);
+const entra = computed(() => ajuste.value.cabe && entraOriginal.value);
 const fallo = ref("");
 const aprobando = ref(false);
+
+const textoBoton = computed(() => {
+  if (aprobando.value) return "Creando el PDF...";
+  return props.copia.aprobada_el ? `${enIdioma.value} aprobado` : `Aprobar ${enIdioma.value.toLowerCase()}`;
+});
 
 const editando = ref("");
 const borrador = ref("");

@@ -180,6 +180,8 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
   background: #dfe6e8;
   color: #2d3b47;
   text-align: left;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
 }
 
 .hoja.jp {

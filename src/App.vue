@@ -1,4 +1,7 @@
 <template>
+  <!-- la hoja que se convierte en PDF va sin menú -->
+  <router-view v-if="$route.meta.sola" />
+  <template v-else>
   <HeaderVue />
 
   <div class="container-fluid mt-4">
@@ -6,8 +9,7 @@
 
 <!-- <Footer /> -->
   </div>
-
-
+  </template>
 </template>
 
 <script setup>
