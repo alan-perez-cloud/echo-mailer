@@ -9,7 +9,7 @@
         </div>
         <div>
           <label for="u-correo">Correo</label>
-          <input id="u-correo" v-model.trim="d.correo" type="email" class="form-control" autocomplete="email" />
+          <input id="u-correo" v-model.trim="d.correo" type="email" class="form-control" autocomplete="one-time-code" />
         </div>
         <div>
           <label for="u-nueva">Contraseña nueva</label>

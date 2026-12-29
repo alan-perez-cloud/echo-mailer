@@ -49,13 +49,14 @@
 
       <div class="campos">
         <h2>{{ titulo }}</h2>
+        <!-- "one-time-code" evita que el navegador sugiera datos guardados: a Brave se le caía todo al hacerlo -->
         <div>
           <label class="rotulo" for="nombre">Nombre que ven los medios</label>
-          <input id="nombre" v-model="cuenta.sender_name" class="form-control" autocomplete="off" maxlength="100" required />
+          <input id="nombre" v-model="cuenta.sender_name" class="form-control" autocomplete="one-time-code" maxlength="100" required />
         </div>
         <div>
           <label class="rotulo" for="correo">Correo</label>
-          <input id="correo" v-model="cuenta.email" type="email" class="form-control" autocomplete="off" required />
+          <input id="correo" v-model="cuenta.email" type="email" class="form-control" autocomplete="one-time-code" required />
         </div>
         <div>
           <label class="rotulo" for="clave">Contraseña</label>
@@ -83,11 +84,11 @@
         <div class="par">
           <div>
             <label class="rotulo" for="smtp">Servidor de envío (SMTP)</label>
-            <input id="smtp" v-model="cuenta.smtp_host" class="form-control" autocomplete="off" required />
+            <input id="smtp" v-model="cuenta.smtp_host" class="form-control" autocomplete="one-time-code" required />
           </div>
           <div>
             <label class="rotulo" for="smtp-puerto">Puerto</label>
-            <input id="smtp-puerto" v-model="cuenta.smtp_port" type="number" class="form-control" autocomplete="off" required />
+            <input id="smtp-puerto" v-model="cuenta.smtp_port" type="number" class="form-control" autocomplete="one-time-code" required />
           </div>
         </div>
         <div>
@@ -100,11 +101,11 @@
         <div class="par">
           <div>
             <label class="rotulo" for="imap">Servidor de lectura (IMAP)</label>
-            <input id="imap" v-model="cuenta.imap_host" class="form-control" autocomplete="off" required />
+            <input id="imap" v-model="cuenta.imap_host" class="form-control" autocomplete="one-time-code" required />
           </div>
           <div>
             <label class="rotulo" for="imap-puerto">Puerto</label>
-            <input id="imap-puerto" v-model="cuenta.imap_port" type="number" class="form-control" autocomplete="off" required />
+            <input id="imap-puerto" v-model="cuenta.imap_port" type="number" class="form-control" autocomplete="one-time-code" required />
           </div>
         </div>
 

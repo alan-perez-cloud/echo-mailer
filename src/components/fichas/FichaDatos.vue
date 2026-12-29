@@ -21,7 +21,7 @@
         </div>
         <div>
           <label class="rotulo" for="f-nombre">Nombre del grupo</label>
-          <input id="f-nombre" v-model="d.nombre" class="form-control" maxlength="200" required />
+          <input autocomplete="one-time-code" id="f-nombre" v-model="d.nombre" class="form-control" maxlength="200" required />
         </div>
         <div>
           <label class="rotulo" for="f-estilo">Estilo y ciudad</label>
@@ -42,8 +42,8 @@
           <span class="rotulo">Los músicos</span>
           <div v-for="(m, i) in d.musicos" :key="i" class="fila musico">
             <div class="datos-fila">
-              <input v-model="m.nombre" class="form-control nombre" placeholder="Nombre" aria-label="Nombre" maxlength="120" />
-              <input v-model="m.instrumento" class="form-control" placeholder="Instrumento" aria-label="Instrumento" maxlength="120" />
+              <input autocomplete="one-time-code" v-model="m.nombre" class="form-control nombre" placeholder="Nombre" aria-label="Nombre" maxlength="120" />
+              <input autocomplete="one-time-code" v-model="m.instrumento" class="form-control" placeholder="Instrumento" aria-label="Instrumento" maxlength="120" />
               <CampoFicha v-model="m.bio" class="ancho" etiqueta="Biografía corta" placeholder="Biografía corta" v-bind="comun" />
             </div>
             <button type="button" class="quitar" :aria-label="`Quitar ${m.nombre || 'músico'}`" @click="d.musicos.splice(i, 1)">
@@ -61,7 +61,7 @@
         <div v-for="(p, i) in d.prensa" :key="i" class="fila">
           <div class="datos-fila">
             <CampoFicha v-model="p.frase" class="ancho" etiqueta="Frase" placeholder="Frase" v-bind="comun" />
-            <input v-model="p.medio" class="form-control ancho" placeholder="Medio" aria-label="Medio" maxlength="200" />
+            <input autocomplete="one-time-code" v-model="p.medio" class="form-control ancho" placeholder="Medio" aria-label="Medio" maxlength="200" />
           </div>
           <button type="button" class="quitar" aria-label="Quitar frase" @click="d.prensa.splice(i, 1)">
             <i class="bi bi-trash3" aria-hidden="true"></i>
@@ -76,9 +76,9 @@
         <div>
           <span class="rotulo">Contacto</span>
           <div class="datos-fila">
-            <input v-model="d.contacto.nombre" class="form-control ancho" placeholder="Nombre" aria-label="Nombre del contacto" maxlength="120" />
-            <input v-model="d.contacto.correo" type="email" class="form-control" placeholder="Correo" aria-label="Correo" maxlength="150" />
-            <input v-model="d.contacto.telefono" type="tel" class="form-control" placeholder="Teléfono" aria-label="Teléfono" maxlength="60" />
+            <input autocomplete="one-time-code" v-model="d.contacto.nombre" class="form-control ancho" placeholder="Nombre" aria-label="Nombre del contacto" maxlength="120" />
+            <input autocomplete="one-time-code" v-model="d.contacto.correo" type="email" class="form-control" placeholder="Correo" aria-label="Correo" maxlength="150" />
+            <input autocomplete="one-time-code" v-model="d.contacto.telefono" type="tel" class="form-control" placeholder="Teléfono" aria-label="Teléfono" maxlength="60" />
           </div>
         </div>
         <div>
@@ -86,7 +86,7 @@
           <div class="datos-fila redes">
             <label v-for="(r, clave) in redes" :key="clave">
               <i class="bi" :class="r.icono" aria-hidden="true"></i>
-              <input v-model="d.redes[clave]" class="form-control" :placeholder="clave === 'web' ? 'Enlace de la web' : `Enlace de ${r.nombre}`" :aria-label="r.nombre" maxlength="300" />
+              <input autocomplete="one-time-code" v-model="d.redes[clave]" class="form-control" :placeholder="clave === 'web' ? 'Enlace de la web' : `Enlace de ${r.nombre}`" :aria-label="r.nombre" maxlength="300" />
             </label>
           </div>
         </div>

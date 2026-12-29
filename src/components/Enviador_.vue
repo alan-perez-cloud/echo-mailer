@@ -57,6 +57,7 @@
             >
             <input
               v-model="campagne"
+              autocomplete="one-time-code"
               type="email"
               class="form-control"
               id="exampleFormControlInput1"
@@ -82,6 +83,7 @@
               </select>
               <input
                 v-model="nomLancement"
+                autocomplete="one-time-code"
                 type="text"
                 class="form-control"
                 placeholder="Ou écris ton type"
@@ -95,6 +97,7 @@
             <label for="lienInput" class="form-label subti">Lien</label>
             <input
               v-model="lien"
+              autocomplete="one-time-code"
               type="email"
               class="form-control"
               id="exampleFormControlInput1"
@@ -143,6 +146,7 @@
             <label for="signatureInput" class="form-label subti">Pays</label>
             <input
               v-model="filtrarPorPais"
+              autocomplete="one-time-code"
               type="text"
               class="form-control"
               id="paysInput"
@@ -171,6 +175,7 @@
           <div class="col-md-4">
             <input
               v-model="filtrarPorPaisExistente"
+              autocomplete="one-time-code"
               type="text"
               class="form-control form-control-sm"
               placeholder="Pays"
