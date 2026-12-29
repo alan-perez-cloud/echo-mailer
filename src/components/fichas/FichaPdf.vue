@@ -42,7 +42,6 @@ onMounted(async () => {
 
 <style>
 @page ficha {
-  size: 794px 1123px;
   margin: 0;
 }
 
@@ -62,7 +61,7 @@ onMounted(async () => {
 .hoja-pdf #app {
   display: block !important;
   page: ficha;
-  height: 1122.5px;
+  height: 1122px;
 }
 
 .hoja-pdf .marco {

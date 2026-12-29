@@ -149,7 +149,12 @@ function crearPdf($campana, $idioma, $grupo) {
             $limite,
             'La ficha no terminó de cargar'
         );
-        $pdf = base64_decode($chrome->pedir('Page.printToPDF', ['printBackground' => true, 'preferCSSPageSize' => true])['data'] ?? '');
+        $pdf = base64_decode($chrome->pedir('Page.printToPDF', [
+            'printBackground' => true,
+            // A4 en pulgadas, apenas menor que la hoja para que el color llegue al borde
+            'paperWidth' => 793 / 96, 'paperHeight' => 1122 / 96,
+            'marginTop' => 0, 'marginBottom' => 0, 'marginLeft' => 0, 'marginRight' => 0,
+        ])['data'] ?? '');
         if (!str_starts_with($pdf, '%PDF') || file_put_contents(CARPETA_PDF . $archivo, $pdf) === false) {
             throw new RuntimeException('El archivo no se pudo guardar');
         }
