@@ -55,7 +55,11 @@
             :rel="r.enlace ? 'noopener' : undefined"
           >
             <span>{{ r.red }}</span>
-            <b>{{ r.nombre }}</b>
+            <b
+              >{{ r.nombre
+              }}<svg v-if="r.enlace" class="flecha" viewBox="0 0 10 10" aria-hidden="true">
+                <path d="M2 8 8 2M3.2 2H8v4.8" /></svg
+            ></b>
           </component>
         </div>
       </footer>
@@ -415,6 +419,18 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
   font-size: 14px;
   font-weight: 600;
   line-height: 19px;
+}
+
+/* señal discreta de que se puede pulsar */
+.flecha {
+  width: 0.62em;
+  height: 0.62em;
+  /* no ocupa ancho, para que nunca baje sola a otra línea */
+  margin: 0 -0.97em 0 0.35em;
+  vertical-align: 0.12em;
+  fill: none;
+  stroke: #ffb08f;
+  stroke-width: 1.5;
 }
 
 .redes.pocas {
