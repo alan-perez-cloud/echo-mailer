@@ -54,7 +54,7 @@ function limpiarDatos($d) {
         'festivales' => $texto($d['festivales'] ?? '', 2000),
         'prensa' => $filas($d['prensa'] ?? [], ['frase' => 500, 'medio' => 200]),
         'contacto' => $fila($d['contacto'] ?? [], ['nombre' => 120, 'correo' => 150, 'telefono' => 60]),
-        'redes' => $fila($d['redes'] ?? [], array_fill_keys(['instagram', 'youtube', 'spotify', 'bandcamp', 'facebook', 'web'], 150)),
+        'redes' => $fila($d['redes'] ?? [], array_fill_keys(['instagram', 'youtube', 'spotify', 'bandcamp', 'facebook', 'web'], 300)),
     ];
 }
 

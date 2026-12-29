@@ -171,6 +171,11 @@ function crearPdf($campana, $idioma, $grupo) {
             usleep(200000);
         }
         if ($proceso) {
+            // en Windows hay que cerrar también las ventanas invisibles que abrió
+            $estado = proc_get_status($proceso);
+            if ($estado['running'] && PHP_OS_FAMILY === 'Windows') {
+                exec("taskkill /F /T /PID {$estado['pid']} >NUL 2>&1");
+            }
             proc_terminate($proceso);
             proc_close($proceso);
         }

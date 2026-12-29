@@ -1,6 +1,6 @@
 <template>
   <!-- hoja A4 de 794 x 1123, reducida al ancho disponible -->
-  <div ref="marco" class="marco" role="img" :aria-label="`Ficha de ${datos.nombre}`">
+  <div ref="marco" class="marco" role="group" :aria-label="`Ficha de ${datos.nombre}`">
     <div ref="hoja" class="hoja" :class="idioma" :lang="codigoWeb(idioma)" :style="{ transform: `scale(${escala})` }">
       <header ref="portada">
         <img v-if="datos.foto" :src="urlFoto(datos.foto)" alt="" />
@@ -42,14 +42,21 @@
         <div v-if="hayContacto" class="contacto">
           <span>{{ t.contacto }}</span>
           <b v-if="datos.contacto.nombre">{{ datos.contacto.nombre }}</b>
-          <p v-if="datos.contacto.correo">{{ datos.contacto.correo }}</p>
+          <p v-if="datos.contacto.correo"><a :href="`mailto:${datos.contacto.correo}`">{{ datos.contacto.correo }}</a></p>
           <p v-if="datos.contacto.telefono">{{ datos.contacto.telefono }}</p>
         </div>
         <div v-if="susRedes.length" class="redes" :class="{ pocas: susRedes.length <= 3 }">
-          <div v-for="r in susRedes" :key="r.nombre">
-            <span>{{ r.nombre }}</span>
-            <b>{{ r.valor }}</b>
-          </div>
+          <component
+            :is="r.enlace ? 'a' : 'div'"
+            v-for="r in susRedes"
+            :key="r.red"
+            :href="r.enlace || undefined"
+            :target="r.enlace ? '_blank' : undefined"
+            :rel="r.enlace ? 'noopener' : undefined"
+          >
+            <span>{{ r.red }}</span>
+            <b>{{ r.nombre }}</b>
+          </component>
         </div>
       </footer>
     </div>
@@ -58,7 +65,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { codigoWeb, redes, titulos, urlFoto } from "@/fichas";
+import { codigoWeb, leerRed, redes, titulos, urlFoto } from "@/fichas";
 
 const props = defineProps({
   datos: { type: Object, required: true },
@@ -79,7 +86,10 @@ const hayContacto = computed(() => Object.values(props.datos.contacto).some(Bool
 const susRedes = computed(() =>
   Object.entries(redes)
     .filter(([clave]) => props.datos.redes[clave])
-    .map(([clave, r]) => ({ nombre: clave === "web" ? t.value.web : r.nombre, valor: props.datos.redes[clave] })),
+    .map(([clave, r]) => ({
+      red: clave === "web" ? t.value.web : r.nombre,
+      ...leerRed(clave, props.datos.redes[clave], props.datos.nombre),
+    })),
 );
 
 // letras de la ficha, con los alfabetos de los 7 idiomas
@@ -207,6 +217,12 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
 .hoja h3,
 .hoja blockquote {
   margin: 0;
+}
+
+/* se pueden pulsar, pero no se ven como enlaces */
+#app .hoja a {
+  color: inherit !important;
+  text-decoration: none !important;
 }
 
 .hoja header {

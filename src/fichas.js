@@ -44,6 +44,44 @@ export const redes = {
   web: { nombre: "Web", icono: "bi-globe2" },
 };
 
+const partes = (valor) => {
+  try {
+    return new URL(/^https?:\/\//i.test(valor) ? valor : `https://${valor}`);
+  } catch {
+    return null;
+  }
+};
+
+const sitios = {
+  instagram: "https://www.instagram.com/",
+  facebook: "https://www.facebook.com/",
+  youtube: "https://www.youtube.com/@",
+};
+
+// De lo que se pegó en el formulario saca el enlace y el nombre corto que se lee en la ficha
+export const leerRed = (red, valor, grupo) => {
+  const texto = valor.trim();
+  // un usuario suelto: solo hay enlace si con él basta para llegar
+  if (!/[\w-]\.[a-z]{2,}/i.test(texto) || /\s/.test(texto)) {
+    const usuario = /^@?[\w.-]+$/.test(texto) ? texto.replace(/^@/, "") : "";
+    const enlace = usuario && sitios[red] && (red !== "youtube" || texto.startsWith("@")) ? sitios[red] + usuario : "";
+    return { nombre: texto, enlace };
+  }
+  const u = partes(texto);
+  if (!u || !/^https?:$/.test(u.protocol)) return { nombre: texto, enlace: "" };
+  // lo que va después de ? solo sirve para rastrear quién compartió, salvo en estos perfiles
+  if (red !== "web" && !u.pathname.includes("profile.php")) u.search = "";
+  const sitio = u.hostname.replace(/^(www|m)\./, "");
+  const camino = decodeURI(u.pathname).split("/").filter(Boolean);
+  let nombre = grupo;
+  if (red === "web") nombre = sitio;
+  else if (red === "bandcamp") nombre = sitio.replace(/\.bandcamp\.com$/, "");
+  else if (red === "instagram" && camino[0]) nombre = `@${camino[0].replace(/^@/, "")}`;
+  else if (red === "youtube" && camino[0]?.startsWith("@")) nombre = camino[0];
+  else if (red === "facebook" && camino.length === 1 && camino[0] !== "profile.php") nombre = camino[0];
+  return { nombre, enlace: u.href };
+};
+
 export const fichaVacia = () => ({
   foto: "",
   nombre: "",

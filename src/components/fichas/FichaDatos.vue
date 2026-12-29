@@ -86,7 +86,7 @@
           <div class="datos-fila redes">
             <label v-for="(r, clave) in redes" :key="clave">
               <i class="bi" :class="r.icono" aria-hidden="true"></i>
-              <input v-model="d.redes[clave]" class="form-control" :placeholder="r.nombre" :aria-label="r.nombre" maxlength="150" />
+              <input v-model="d.redes[clave]" class="form-control" :placeholder="clave === 'web' ? 'Enlace de la web' : `Enlace de ${r.nombre}`" :aria-label="r.nombre" maxlength="300" />
             </label>
           </div>
         </div>
