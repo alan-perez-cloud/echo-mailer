@@ -4,6 +4,7 @@ set -uo pipefail
 RAMA=$1
 H=echo.prueba.test
 fallas=0
+sql() { mariadb --default-character-set=utf8mb4 promotion_system "$@"; }
 ver() { if [ "$2" = "$3" ]; then echo "  bien  $1"; else echo "  MAL   $1: salió '$2', se esperaba '$3'"; fallas=$((fallas + 1)); fi; }
 [ -f /.dockerenv ] || { echo "Solo dentro del contenedor de prueba"; exit 1; }
 
@@ -45,24 +46,22 @@ ver "entrar" "$([ -n "$L" ] && echo sí)" sí
 ver "categorías" "$(json $B/enviador/categorias.php)" '["Jazz","Pop","Rock","World Music","Classical","Prueba"]'
 ver "panel de Netlify permitido" "$(json -H 'Origin: https://panel.prueba.test' -D - -o /dev/null $B/enviador/categorias.php | tr -d '\r' | grep -i '^access-control-allow-origin' | cut -d' ' -f2)" https://panel.prueba.test
 ver "otro origen no" "$(json -H 'Origin: https://malo.test' -D - -o /dev/null $B/enviador/categorias.php | grep -ci '^access-control-allow-origin')" 0
-mariadb promotion_system -e "INSERT INTO email_accounts (sender_name,email,password,smtp_host,smtp_port) VALUES ('P','p@prueba.test','x','localhost',465); INSERT INTO campañas (id,artista,enlace,music_genre,id_email_account,activa) VALUES (900,'Prueba','https://x.test','Prueba',LAST_INSERT_ID(),4);
+sql -e "INSERT INTO email_accounts (sender_name,email,password,smtp_host,smtp_port,imap_host,imap_port,encryption) VALUES ('P','p@prueba.test','x','localhost',465,'localhost',993,'ssl'); INSERT INTO campañas (id,artista,enlace,music_genre,id_email_account,activa) VALUES (900,'Prueba','https://x.test','Prueba',LAST_INSERT_ID(),4);
   INSERT INTO fichas (id_campaña,idioma,original,datos) VALUES (900,'esp',1,'{\"nombre\":\"Marea Sur\"}'),(900,'fr',0,'{}')"
 { printf '%%PDF-1.7\n'; head -c 3000000 /dev/urandom; } > /tmp/f.pdf
 pdf() { "${C[@]}" -H "Authorization: Bearer $L" -F accion=aprobar -F campana=900 -F idioma=fr -F copia=@/tmp/f.pdf -F original=@/tmp/f.pdf $B/fichas/fichas.php; }
 ver "aprobar ficha" "$(pdf)" '{"ok":true}'
-U=$(mariadb -N promotion_system -e "SELECT url FROM archivos WHERE campaña_id=900 AND idioma='fr'")
+U=$(sql -N -e "SELECT url FROM archivos WHERE campaña_id=900 AND idioma='fr'")
 ver "el enlace lleva la dirección del panel" "${U%/fichas/*}" https://panel.prueba.test/api
 ver "el PDF se baja entero" "$("${C[@]}" $B/${U#*/api/} | sha256sum)" "$(sha256sum < /tmp/f.pdf)"
 ver "tipo del PDF" "$("${C[@]}" -o /dev/null -w '%{content_type}' $B/${U#*/api/})" application/pdf
 
 echo "== Correo"
-cat > /tmp/imap.php <<'P'
-<?php foreach (['/imap/ssl' => 'imap.gmail.com', '/imap/ssl/' => 'imap.gmail.com'] as $m => $h) { @imap_open('{' . $h . ':993' . rtrim($m, '/') . '}INBOX', 'nadie@example.com', 'x', OP_READONLY, 1); echo implode(' ', imap_errors() ?: ['nada']), "\n"; break; }
-P
+echo '<?php @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", "nadie@example.com", "x", OP_READONLY, 1); echo implode(" ", imap_errors() ?: ["nada"]), "\n";' > /tmp/imap.php
 php /tmp/imap.php | tee /tmp/imap.txt; ver "llega a Gmail y solo falla la contraseña" "$(grep -ciE 'invalid credentials|authentication|login' /tmp/imap.txt)" 1
 for t in envio lectura respuestas copia; do systemctl start echo-$t.service; ver "tarea $t" "$(systemctl show echo-$t.service -p Result --value)" success; done
 journalctl --no-pager -q -t php -t php-fpm -u echo-php -u echo-envio -u echo-lectura -u echo-respuestas | grep -iE 'warning|deprecated|fatal|error' | sort | uniq -c | head -20
-mariadb -N promotion_system -e "SELECT tarea,resultado,LEFT(detalle,140) FROM logs ORDER BY id DESC LIMIT 6"
+sql -N -e "SELECT tarea,resultado,LEFT(detalle,140) FROM logs ORDER BY id DESC LIMIT 6"
 find /opt/echo-mailer/api -name '*.php' -not -path '*/prom_system/*' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l 2>&1 | grep -v '^No syntax\|^$' | head
 ver "copia de la base" "$(gzip -t /var/backups/echo-mailer/*.gz && echo sí)" sí
 systemctl list-timers --no-pager | grep echo
@@ -76,7 +75,7 @@ echo "== Repetir, apagar y encender"
 E1=$(sha256sum < /opt/echo-mailer/api/bandeja/.env)
 instalar >/dev/null; ver "se puede repetir" $? 0
 ver "conserva las claves" "$(sha256sum < /opt/echo-mailer/api/bandeja/.env)" "$E1"
-ver "conserva los datos" "$(mariadb -N promotion_system -e 'SELECT COUNT(*) FROM archivos WHERE campaña_id=900')" 2
+ver "conserva los datos" "$(sql -N -e 'SELECT COUNT(*) FROM archivos WHERE campaña_id=900')" 2
 ver "la sesión sigue" "$(codigo -H "Authorization: Bearer $L" $B/enviador/categorias.php)" 200
 ver "una sola línea en Caddy" "$(grep -c echo-mailer /etc/caddy/Caddyfile)" 1
 bash /opt/echo-mailer/despliegue/apagar.sh; ver "apagado" "$(codigo $B/registro/registro.php)" 502

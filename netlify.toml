@@ -1,13 +1,13 @@
-# El panel va en Netlify. En Site settings > Environment variables: VITE_API=https://IP-DEL-SERVIDOR/api
+# El panel va en Netlify. En Site settings > Environment variables: VITE_API=https://DOMINIO-DE-LA-API/api
 [build]
   command = "npm run build"
   publish = "dist"
 
 # Los enlaces que reciben los medios salen con la dirección de Netlify y llegan al servidor.
-# Reemplazar IP-DEL-SERVIDOR al desplegar.
+# Reemplazar DOMINIO-DE-LA-API al desplegar.
 [[redirects]]
   from = "/api/*"
-  to = "https://IP-DEL-SERVIDOR/api/:splat"
+  to = "https://DOMINIO-DE-LA-API/api/:splat"
   status = 200
   force = true
 
