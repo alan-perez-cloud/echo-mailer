@@ -1,0 +1,38 @@
+# Instala Echo en una copia del servidor (Amazon Linux 2023 con Caddy y un PrintCraft de mentira). No toca el real.
+name: Probar instalador
+
+on:
+  push:
+    branches: [instalar-junto-a-printcraft]
+    paths: ['despliegue/**', 'sql/**', 'api/**', '.github/workflows/probar-instalador.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar la extensión del correo
+        run: docker run --rm -v "$PWD":/obra amazonlinux:2023 bash /obra/despliegue/compilar-imap.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: imap-so, path: imap.so, retention-days: 7 }
+      - name: Levantar la copia del servidor
+        run: |
+          docker build -q -t servidor - <<'FIN'
+          FROM amazonlinux:2023
+          RUN dnf install -y -q systemd procps-ng util-linux shadow-utils tar gzip python3 php8.5-cli git unzip sudo iproute openssl findutils && dnf clean all
+          RUN curl -fsSL https://github.com/caddyserver/caddy/releases/download/v2.11.2/caddy_2.11.2_linux_amd64.tar.gz | tar xz -C /usr/local/bin caddy
+          CMD ["/usr/sbin/init"]
+          FIN
+          docker run -d --name servidor --privileged --cgroupns=private --memory 2g -v "$PWD":/obra:ro servidor
+          sleep 5
+          docker exec servidor systemctl is-system-running || true
+      - name: Instalar y comprobar
+        run: docker exec servidor bash /obra/despliegue/probar.sh "${{ github.ref_name }}"
+      - name: Registros si falló
+        if: failure()
+        run: docker exec servidor journalctl --no-pager -n 120 -p info || true
