@@ -110,11 +110,7 @@
               aria-label="Default select example"
             >
               <option disabled value="">Genre</option>
-              <option value="Jazz">Jazz</option>
-              <option value="Pop">Pop</option>
-              <option value="Rock">Rock</option>
-              <option value="World Music">World Music</option>
-              <option value="Classical">Classical</option>
+              <option v-for="c in categorias" :key="c" :value="c">{{ c }}</option>
             </select>
           </div>
         </div>
@@ -714,6 +710,19 @@ const cargarCuentas = () =>
       console.error("Error en la respuesta de enviadores: ", err);
     });
 onMounted(cargarCuentas);
+
+// las categorías salen de la base, no se escriben aquí
+const categorias = ref([]);
+onMounted(async () => {
+  try {
+    const respuesta = await fetch(`${API}/enviador/categorias.php`);
+    if (!respuesta.ok) throw new Error(respuesta.status);
+    categorias.value = await respuesta.json();
+  } catch (err) {
+    console.error("Error al traer las categorías: ", err);
+    mostrarToastError("No se pudieron cargar las categorías. Recarga la página.");
+  }
+});
 
 watch(formularioCompleto, (nuevo) => {
   console.log("formularioCompleto:", nuevo, "tipo:", typeof nuevo);
