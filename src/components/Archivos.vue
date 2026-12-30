@@ -609,7 +609,7 @@ function mostrarToast(mensaje) {
   const toastElement = document.getElementById("successToast");
   const toast = new bootstrap.Toast(toastElement, {
     autohide: true,
-    delay: 800,
+    delay: 4000,
   });
 
   toast.show();

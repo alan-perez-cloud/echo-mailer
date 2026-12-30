@@ -113,6 +113,7 @@
       :fecha="tiempoRelativo(mensajeSeleccionado.fecha)"
       :plantilla="plantillaDe(mensajeSeleccionado)"
       :archivos="archivosDe(mensajeSeleccionado)"
+      :sale="saleProgramada()"
       :respondiendo="respondiendo"
       :guardando="guardando"
       @volver="router.back()"
@@ -502,6 +503,21 @@ function tiempoRelativo(fechaOriginal) {
   return dayjs(fechaOriginal).fromNow();
 }
 
+// las respuestas programadas salen a los 10 minutos de cada hora, si la campaña no está en pausa
+const MINUTO_RESPUESTAS = 10;
+const saleProgramada = () => {
+  const campana = campañasEnviadas.value.find(
+    (c) => String(c.id) === String(campaniaActiva.value),
+  );
+  if (campana?.activa == 0) return "Programada. Saldrá cuando reanudes la campaña";
+  const ahora = dayjs();
+  const salida = ahora
+    .add(ahora.minute() >= MINUTO_RESPUESTAS ? 1 : 0, "hour")
+    .minute(MINUTO_RESPUESTAS);
+  const dia = salida.isSame(ahora, "day") ? "hoy" : "mañana";
+  return `Programada para ${dia}, ${salida.format("dddd D [de] MMMM, H:mm")}`;
+};
+
 const respuestas_plantillas = ref([]);
 const archivos = ref([]);
 
@@ -684,7 +700,7 @@ const abrirBandeja = (id) => {
   mensajesRecibidos.value = [];
   mensajeSeleccionado.value = null;
 
-  fetch(`${API}/bandeja/tabla_bandeja.php`, {
+  return fetch(`${API}/bandeja/tabla_bandeja.php`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -710,7 +726,8 @@ const abrirBandeja = (id) => {
 
 const abrirMensaje = (mensaje) => {
   mensajeSeleccionado.value = mensaje;
-  respondiendoPC.value = mensaje.estado !== 1;
+  // lo respondido y lo programado se abre para leer; para cambiarlo está el botón
+  respondiendoPC.value = ![0, 1].includes(mensaje.estado);
   if (!esPC.value) router.push({ query: { ver: "mensaje" } });
 };
 
@@ -745,12 +762,17 @@ const guardarRespuesta = (datos, archivosNuevos) => {
       } else {
         mostrarToast(
           datos.estado === 0
-            ? "Respuesta programada ✓"
+            ? saleProgramada()
             : "Marcado para revisión manual ✓",
         );
       }
       if (!esPC.value) router.go(vista.value === "responder" ? -2 : -1);
-      abrirBandeja(campaniaActiva.value);
+      const queda = data.ok && datos.estado === 0 && !datos.ahora && esPC.value;
+      abrirBandeja(campaniaActiva.value).then(() => {
+        // la programada sigue a la vista, ya no para escribir sino con su hora
+        const m = queda && mensajesRecibidos.value.find((x) => x.id == datos.id_respuesta);
+        if (m) abrirMensaje(m);
+      });
     })
     .catch(() => mostrarToastError("No se pudo guardar la respuesta"))
     .finally(() => {
@@ -775,7 +797,7 @@ function mostrarToast(mensaje) {
   const toastElement = document.getElementById("successToast");
   const toast = new bootstrap.Toast(toastElement, {
     autohide: true,
-    delay: 800,
+    delay: 4000,
   });
 
   toast.show();

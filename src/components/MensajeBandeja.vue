@@ -20,6 +20,18 @@
       <h2>{{ mensaje.asunto }}</h2>
       <p class="recibido">{{ mensaje.mensaje }}</p>
 
+      <template v-if="!respondiendo && mensaje.estado === 0">
+        <p class="programada"><i class="bi bi-clock" aria-hidden="true"></i> {{ sale }}</p>
+        <div>
+          <span class="rotulo">Tu respuesta</span>
+          <p class="recibido">{{ texto }}</p>
+        </div>
+        <div v-if="queVa.length">
+          <span class="rotulo">Archivos que envías</span>
+          <p class="recibido">{{ queVa.join(", ") }}</p>
+        </div>
+      </template>
+
       <template v-if="respondiendo">
         <div>
           <label for="textoRespuesta">Tu respuesta</label>
@@ -143,6 +155,7 @@ const props = defineProps({
   fecha: { type: String, default: "" },
   plantilla: { type: Object, default: null },
   archivos: { type: Object, required: true }, // { audio, video, ficha }
+  sale: { type: String, default: "" }, // cuándo sale, si está programada
   respondiendo: Boolean,
   guardando: Boolean,
 });
@@ -201,6 +214,10 @@ const lista = computed(() => [
     bytes: f.size,
     quitar: () => (nuevos.value = nuevos.value.filter((x) => x !== f)),
   })),
+]);
+const queVa = computed(() => [
+  ...adjuntos.value.filter((a) => incluye[a.tipo]).map((a) => a.nombre),
+  ...lista.value.map((a) => a.nombre),
 ]);
 const pesoTotal = computed(() =>
   lista.value.reduce((suma, a) => suma + a.bytes, 0),
@@ -306,6 +323,16 @@ h2 {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-line;
+}
+
+.programada {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--accion-echo);
+  border-radius: 12px;
+  font-weight: 600;
 }
 
 label,
