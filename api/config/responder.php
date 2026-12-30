@@ -45,10 +45,13 @@ function enviarRespuestas($con, $id_campana, $id_mensaje = null, $programadas = 
                 r.prefijo,
                 r.respuesta,
                 r.despedida,
+                c.artista,
                 audio.url AS audio_url,
                 video.url AS video_url,
                 ficha.url AS ficha_url
             FROM bandejas_campaña b
+            JOIN campañas c
+                ON c.id = b.id_campaña
             LEFT JOIN media_contacts m
                 ON m.id = b.id_contacto
             LEFT JOIN respuestas_plantillas r
@@ -163,13 +166,25 @@ function enviarRespuestas($con, $id_campana, $id_mensaje = null, $programadas = 
     ];
 }
 
-// Lo escrito en la bandeja o la plantilla en el idioma del medio, más los enlaces que pidió. Si falta algo no se envía incompleto.
+// Cómo se nombra cada enlace en el idioma del medio
+const NOMBRES_ENLACE = [
+    'Spanish'   => ['audio' => 'Audio', 'video' => 'Video', 'ficha' => 'Ficha técnica'],
+    'French'    => ['audio' => 'Audio', 'video' => 'Vidéo', 'ficha' => 'Fiche technique'],
+    'English'   => ['audio' => 'Audio', 'video' => 'Video', 'ficha' => 'Press sheet'],
+    'Russian'   => ['audio' => 'Аудио', 'video' => 'Видео', 'ficha' => 'Информация о группе'],
+    'Ukrainian' => ['audio' => 'Аудіо', 'video' => 'Відео', 'ficha' => 'Інформація про гурт'],
+    'Korean'    => ['audio' => '음원', 'video' => '영상', 'ficha' => '소개 자료'],
+    'Japanese'  => ['audio' => '音源', 'video' => '映像', 'ficha' => 'プロフィール資料'],
+];
+
+// Lo escrito en la bandeja o la plantilla en el idioma del medio, con los enlaces que pidió antes de la despedida.
+// Si falta algo no se envía incompleto.
 function armarRespuesta($fila) {
     if (!$fila['respuesta_editada'] && !$fila['respuesta']) {
         throw new Exception("Falta la plantilla de respuesta en {$fila['idioma']}");
     }
-    $mensaje = $fila['respuesta_editada']
-        ?: trim(trim($fila['respuesta']) . "\n\n" . trim((string) $fila['despedida']));
+    $nombres = NOMBRES_ENLACE[$fila['idioma']] ?? NOMBRES_ENLACE['English'];
+    $enlaces = [];
     foreach (['audio', 'video', 'ficha'] as $tipo) {
         if (!$fila["inc_$tipo"]) {
             continue;
@@ -177,7 +192,19 @@ function armarRespuesta($fila) {
         if (!$fila["{$tipo}_url"]) {
             throw new Exception("Falta el enlace de $tipo en Archivos ({$fila['idioma']})");
         }
-        $mensaje .= "\n\n" . $fila["{$tipo}_url"];
+        $enlaces[] = $nombres[$tipo] . ($fila['idioma'] === 'French' ? ' : ' : ': ') . $fila["{$tipo}_url"];
     }
-    return $mensaje;
+
+    $conArtista = fn($t) => trim(str_replace(["\r\n", '{artista}'], ["\n", (string) $fila['artista']], (string) $t));
+    $despedida = $conArtista($fila['despedida']);
+    $texto = $conArtista($fila['respuesta_editada'] ?: $fila['respuesta']);
+    if ($fila['respuesta_editada']) {
+        // si se escribió otra despedida, no hay dónde cortar: los enlaces van al final
+        if ($despedida !== '' && str_ends_with($texto, $despedida)) {
+            $texto = trim(substr($texto, 0, -strlen($despedida)));
+        } else {
+            $despedida = '';
+        }
+    }
+    return implode("\n\n", array_filter([$texto, implode("\n", $enlaces), $despedida]));
 }

@@ -467,8 +467,12 @@ const respondiendo = computed(() =>
 );
 const guardando = ref(false);
 
-const plantillaDe = (m) =>
-  respuestas_plantillas.value.find((p) => p.idioma === codigoIdioma(m.idioma));
+const plantillaDe = (m) => {
+  const p = respuestas_plantillas.value.find((x) => x.idioma === codigoIdioma(m.idioma));
+  const artista =
+    campañasEnviadas.value.find((c) => String(c.id) === String(campaniaActiva.value))?.artista || "";
+  return p && { ...p, despedida: (p.despedida || "").replaceAll("{artista}", artista) };
+};
 
 const archivosDe = (m) => {
   const deCampana = archivos.value.filter(
