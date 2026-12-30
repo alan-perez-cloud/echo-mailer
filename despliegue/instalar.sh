@@ -218,7 +218,8 @@ FIN
 chmod 755 /usr/local/bin/echo-copia
 install -d -m 700 /var/backups/echo-mailer
 systemctl daemon-reload
-systemctl enable -q --now echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-copia.timer
+systemctl enable -q echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-copia.timer
+systemctl restart echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-copia.timer
 
 echo "== Dirección web"
 # solo se puede pedir lo que usa el panel y los archivos que van a los medios; lo demás no existe
