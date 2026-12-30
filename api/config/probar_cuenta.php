@@ -51,7 +51,7 @@ function probarCuenta($c, $clave, $enviar = true) {
     $buzon = false;
     if (function_exists('imap_open')) {
         imap_timeout(IMAP_OPENTIMEOUT, 15);
-        $buzon = @imap_open("{{$c['imap_host']}:{$c['imap_port']}/imap/ssl/novalidate-cert}INBOX", $c['email'], $clave, OP_READONLY, 1);
+        $buzon = @imap_open(direccionBuzon($c), $c['email'], $clave, OP_READONLY, 1);
         $detalle = implode(' ', imap_errors() ?: []);
     } else {
         $detalle = 'falta activar la extensión imap en el php.ini de XAMPP';
@@ -63,6 +63,12 @@ function probarCuenta($c, $clave, $enviar = true) {
     }
 
     return ['ok' => true, 'envio' => (bool) $envio, 'lectura' => (bool) $buzon, 'fallo' => implode('. ', $errores) ?: null];
+}
+
+// La seguridad elegida en Cuentas es la del envío. La lectura va cifrada desde el inicio, salvo en el puerto 143.
+function direccionBuzon($c) {
+    $seguridad = (int) $c['imap_port'] === 143 ? 'tls' : 'ssl';
+    return "{{$c['imap_host']}:{$c['imap_port']}/imap/$seguridad/novalidate-cert}INBOX";
 }
 
 function guardarPrueba($con, $id, $r) {

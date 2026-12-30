@@ -16,6 +16,7 @@ require_once __DIR__.'/../config/conexion.php';
 require_once __DIR__.'/../config/logs.php';
 require __DIR__.'/../config/modo_prueba.php';
 require __DIR__.'/../config/mensaje.php';
+require_once __DIR__.'/../config/probar_cuenta.php';
 
 $con = conectar();
 $con->set_charset("utf8mb4");
@@ -43,14 +44,9 @@ $correo = columnaCorreo();
 
 while ($cuenta = $resCuentas->fetch_assoc()) {
 
-    $imap_host       = $cuenta['imap_host'];
-    $imap_port       = $cuenta['imap_port'];
     $imap_user       = $cuenta['email'];
     $imap_password   = descifrar($cuenta['password']);
-    $imap_encryption = $cuenta['encryption'];
-    $imap_folder     = "INBOX";
-
-    $mailbox = "{" . $imap_host . ":" . $imap_port . "/imap/" . $imap_encryption . "/novalidate-cert}" . $imap_folder;
+    $mailbox         = direccionBuzon($cuenta);
 
     // traer todos los contactos con campañas activas de esta cuenta una sola vez
     $stmtContactos = $con->prepare("
@@ -110,7 +106,8 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     $fechaIMAP = date('j-M-Y', strtotime($minFechaRow['min_fecha']));
 
     // conectar imap
-    $inbox = imap_open($mailbox, $imap_user, $imap_password);
+    imap_timeout(IMAP_OPENTIMEOUT, 20);
+    $inbox = @imap_open($mailbox, $imap_user, $imap_password);
     if (!$inbox) {
         $errorImap = imap_last_error();
         error_log("Error IMAP cuenta {$cuenta['id']}: " . $errorImap);
