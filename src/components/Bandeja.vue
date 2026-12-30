@@ -415,7 +415,7 @@ const filtros = computed(() =>
 
 const estadoDe = (m) =>
   ({
-    0: { nombre: "Programado", icono: "bi-clock", clase: "programado" },
+    0: { nombre: `Programado${horaCorta(m.programada_para)}`, icono: "bi-clock", clase: "programado" },
     1: { nombre: "Respondido", icono: "bi-check2-all", clase: "respondido" },
     2: { nombre: "Requiere revisión", icono: "bi-search", clase: "requiere-revision" },
   })[m.estado] || {
@@ -505,15 +505,25 @@ function tiempoRelativo(fechaOriginal) {
 
 // sin hora elegida salen a los 10 minutos de cada hora; con la campaña en pausa no sale ninguna
 const MINUTO_RESPUESTAS = 10;
-const saleProgramada = (para) => {
-  const campana = campañasEnviadas.value.find(
-    (c) => String(c.id) === String(campaniaActiva.value),
-  );
-  if (campana?.activa == 0) return "Programada. Saldrá cuando reanudes la campaña";
+const enPausa = () =>
+  campañasEnviadas.value.find((c) => String(c.id) === String(campaniaActiva.value))?.activa == 0;
+const salidaDe = (para) => {
   const ahora = dayjs();
-  const salida = para
+  return para
     ? dayjs(para)
     : ahora.add(ahora.minute() >= MINUTO_RESPUESTAS ? 1 : 0, "hour").minute(MINUTO_RESPUESTAS);
+};
+const horaCorta = (para) => {
+  if (enPausa()) return ", en pausa";
+  const salida = salidaDe(para);
+  return salida.isSame(dayjs(), "day")
+    ? salida.format("[, hoy] H:mm")
+    : salida.format(", D MMM H:mm");
+};
+const saleProgramada = (para) => {
+  if (enPausa()) return "Programada. Saldrá cuando reanudes la campaña";
+  const ahora = dayjs();
+  const salida = salidaDe(para);
   const dia = salida.isSame(ahora, "day")
     ? "hoy, "
     : salida.isSame(ahora.add(1, "day"), "day")

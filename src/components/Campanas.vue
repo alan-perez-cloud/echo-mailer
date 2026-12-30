@@ -174,6 +174,10 @@
           <p v-if="esModoPrueba">
             Modo de prueba: se enviará a los correos de prueba, no a los medios.
           </p>
+          <p v-if="campanaALanzar.programada_para" class="fecha-puesta">
+            <i class="bi bi-clock" aria-hidden="true"></i>
+            Programada para el {{ fechaLarga(campanaALanzar.programada_para) }}
+          </p>
           <p>Se enviará a {{ contactos.length }} contactos:</p>
           <div class="lista-contactos">
             <table class="table table-sm mb-0">
@@ -677,6 +681,12 @@ function actualizarActiva(campana) {
 </script>
 
 <style scoped>
+.fecha-puesta {
+  padding: 12px 14px;
+  border: 1px solid var(--accion-echo);
+  border-radius: 12px;
+  font-weight: 600;
+}
 .cancelar {
   padding: 4px 8px;
   border: 0;
