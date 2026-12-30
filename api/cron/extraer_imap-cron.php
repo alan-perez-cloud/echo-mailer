@@ -48,7 +48,8 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     $imap_password   = descifrar($cuenta['password']);
     $mailbox         = direccionBuzon($cuenta);
 
-    // traer todos los contactos con campañas activas de esta cuenta una sola vez
+    // Solo los medios a los que la campaña ya les escribió, y solo lo que llegó desde su primer envío.
+    // La fecha de creación no sirve: una campaña puede esperar días antes de lanzarse.
     $stmtContactos = $con->prepare("
         SELECT DISTINCT 
             mc.$correo AS email,
@@ -57,12 +58,14 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
             mc.secondary_language,
             c.id AS id_campana,
             c.nombre_lanzamiento AS nombre_campana,
-            c.fecha_creacion
+            primero.desde
         FROM enviados e
         JOIN media_contacts mc ON e.id_contacto = mc.id
         JOIN `campañas` c ON e.campaña_id = c.id
-        WHERE c.id_email_account = ? AND c.activa IN (1, 3)
-        ORDER BY c.fecha_creacion DESC
+        JOIN (SELECT campaña_id, MIN(fecha_envio) AS desde FROM enviados WHERE estado = 1 GROUP BY campaña_id) primero
+            ON primero.campaña_id = c.id
+        WHERE c.id_email_account = ? AND c.activa IN (1, 3) AND e.estado = 1
+        ORDER BY primero.desde DESC
     ");
     $stmtContactos->bind_param("i", $cuenta['id']);
     $stmtContactos->execute();
@@ -83,7 +86,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
             'idioma' => $row['secondary_language'],
             'id_campana' => $row['id_campana'],
             'nombre_campana' => $row['nombre_campana'],
-            'fecha_creacion' => $row['fecha_creacion']
+            'desde' => $row['desde']
         ];
         
         // guardar info de campañas que se van a escanear
@@ -98,12 +101,14 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         }
     }
 
-    // calcular fecha minima
-    $stmtMinFecha = $con->prepare("SELECT MIN(fecha_creacion) AS min_fecha FROM `campañas` WHERE id_email_account = ? AND activa IN (1, 3)");
-    $stmtMinFecha->bind_param("i", $cuenta['id']);
-    $stmtMinFecha->execute();
-    $minFechaRow = $stmtMinFecha->get_result()->fetch_assoc();
-    $fechaIMAP = date('j-M-Y', strtotime($minFechaRow['min_fecha']));
+    // la campaña todavía no le escribió a nadie: no hay respuestas que buscar
+    if (!$contactosMap) {
+        continue;
+    }
+
+    // SINCE compara días en la zona horaria del buzón: se pide uno más y abajo se filtra por la hora exacta
+    $desde = min(array_map(fn($c) => strtotime($c[0]['desde']), $contactosMap));
+    $fechaIMAP = date('j-M-Y', $desde - 86400);
 
     // conectar imap
     imap_timeout(IMAP_OPENTIMEOUT, 20);
@@ -168,7 +173,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         $contactoData = null;
 
         foreach ($campanasContacto as $camp) {
-            if (strtotime($camp['fecha_creacion']) <= strtotime($fechaEmailFull)) {
+            if (strtotime($camp['desde']) <= strtotime($fechaEmailFull)) {
                 $idCampanaAsignada = $camp['id_campana'];
                 $contactoData = $camp;
                 break;

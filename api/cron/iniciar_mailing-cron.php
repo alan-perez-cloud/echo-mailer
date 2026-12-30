@@ -207,13 +207,14 @@ try{
             $mail->addAddress($item['destinatario']);
             $mail->Subject = $item['asunto'];
             $mail->Body = $item['mensaje'];
+            $horaEnvio = date('Y-m-d H:i:s');
             if($mail->send()){
                 $seguidos = 0;
                 $enviados[] = ['email'=>$item['destinatario'],'nombre'=>$item['nombre']];
                 // actualizar estado a enviado
-                $sqlUpdate = "UPDATE enviados SET estado=1 WHERE id=?";
+                $sqlUpdate = "UPDATE enviados SET estado=1, fecha_envio=? WHERE id=?";
                 $stmtUpdate = $connec->prepare($sqlUpdate);
-                $stmtUpdate->bind_param("i",$item['id_enviado']);
+                $stmtUpdate->bind_param("si",$horaEnvio,$item['id_enviado']);
                 $stmtUpdate->execute();
                 $stmtUpdate->close();
                 registrarLog($connec, 'envio', 'ok', $idCampana, $item['id_contacto'], $item['destinatario']);
