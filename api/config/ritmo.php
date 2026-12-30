@@ -6,7 +6,7 @@ const PAUSA_MIN = 15;      // segundos entre un correo y otro
 const PAUSA_MAX = 75;
 const ESPERA_MIN = 2;      // minutos entre un lote y el siguiente
 const ESPERA_MAX = 8;
-const TOPE_DIARIO = 100;   // correos por cuenta cada 24 horas
+const TOPE_DIARIO = 30;    // correos por cuenta cada 24 horas: la cuenta es nueva
 
 // ¿Ya pasó la espera desde el último correo de la cuenta?
 // La espera sale del id de ese último envío: cambia en cada lote y no hay que guardarla en ninguna parte.
