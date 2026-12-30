@@ -59,7 +59,7 @@ ver "tipo del PDF" "$("${C[@]}" -o /dev/null -w '%{content_type}' $B/${U#*/api/}
 echo "== Correo"
 echo '<?php @imap_open("{imap.gmail.com:993/imap/ssl}INBOX", "nadie@example.com", "x", OP_READONLY, 1); echo implode(" ", imap_errors() ?: ["nada"]), "\n";' > /tmp/imap.php
 php /tmp/imap.php | tee /tmp/imap.txt; ver "llega a Gmail y solo falla la contraseña" "$(grep -ciE 'invalid credentials|authentication|login' /tmp/imap.txt)" 1
-for t in envio lectura respuestas copia; do systemctl start echo-$t.service; ver "tarea $t" "$(systemctl show echo-$t.service -p Result --value)" success; done
+for t in envio lectura respuestas programadas copia; do systemctl start echo-$t.service; ver "tarea $t" "$(systemctl show echo-$t.service -p Result --value)" success; done
 journalctl --no-pager -q -t php -t php-fpm -u echo-php -u echo-envio -u echo-lectura -u echo-respuestas | grep -iE 'warning|deprecated|fatal|error' | sort | uniq -c | head -20
 sql -N -e "SELECT tarea,resultado,LEFT(detalle,140) FROM logs ORDER BY id DESC LIMIT 6"
 find /opt/echo-mailer/api -name '*.php' -not -path '*/prom_system/*' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -l 2>&1 | grep -v '^No syntax\|^$' | head

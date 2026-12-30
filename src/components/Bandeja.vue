@@ -113,7 +113,7 @@
       :fecha="tiempoRelativo(mensajeSeleccionado.fecha)"
       :plantilla="plantillaDe(mensajeSeleccionado)"
       :archivos="archivosDe(mensajeSeleccionado)"
-      :sale="saleProgramada()"
+      :sale="saleProgramada(mensajeSeleccionado.programada_para)"
       :respondiendo="respondiendo"
       :guardando="guardando"
       @volver="router.back()"
@@ -503,19 +503,23 @@ function tiempoRelativo(fechaOriginal) {
   return dayjs(fechaOriginal).fromNow();
 }
 
-// las respuestas programadas salen a los 10 minutos de cada hora, si la campaña no está en pausa
+// sin hora elegida salen a los 10 minutos de cada hora; con la campaña en pausa no sale ninguna
 const MINUTO_RESPUESTAS = 10;
-const saleProgramada = () => {
+const saleProgramada = (para) => {
   const campana = campañasEnviadas.value.find(
     (c) => String(c.id) === String(campaniaActiva.value),
   );
   if (campana?.activa == 0) return "Programada. Saldrá cuando reanudes la campaña";
   const ahora = dayjs();
-  const salida = ahora
-    .add(ahora.minute() >= MINUTO_RESPUESTAS ? 1 : 0, "hour")
-    .minute(MINUTO_RESPUESTAS);
-  const dia = salida.isSame(ahora, "day") ? "hoy" : "mañana";
-  return `Programada para ${dia}, ${salida.format("dddd D [de] MMMM, H:mm")}`;
+  const salida = para
+    ? dayjs(para)
+    : ahora.add(ahora.minute() >= MINUTO_RESPUESTAS ? 1 : 0, "hour").minute(MINUTO_RESPUESTAS);
+  const dia = salida.isSame(ahora, "day")
+    ? "hoy, "
+    : salida.isSame(ahora.add(1, "day"), "day")
+      ? "mañana, "
+      : "el ";
+  return `Programada para ${dia}${salida.format("dddd D [de] MMMM, H:mm")}`;
 };
 
 const respuestas_plantillas = ref([]);
@@ -762,7 +766,7 @@ const guardarRespuesta = (datos, archivosNuevos) => {
       } else {
         mostrarToast(
           datos.estado === 0
-            ? saleProgramada()
+            ? saleProgramada(datos.programada_para)
             : "Marcado para revisión manual ✓",
         );
       }

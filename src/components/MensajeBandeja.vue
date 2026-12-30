@@ -105,7 +105,26 @@
       </template>
     </div>
 
-    <footer>
+    <footer v-if="eligiendo" class="elegir">
+      <label for="programarPara">Programar para</label>
+      <input
+        id="programarPara"
+        v-model="para"
+        type="datetime-local"
+        class="form-control"
+        :min="local(new Date())"
+      />
+      <button type="button" class="accion-secundaria" @click="eligiendo = false">Cancelar</button>
+      <button
+        type="button"
+        class="accion-principal"
+        :disabled="!listo || !para"
+        @click="guardar(0)"
+      >
+        <i class="bi bi-clock" aria-hidden="true"></i> Programar
+      </button>
+    </footer>
+    <footer v-else>
       <button
         type="button"
         class="accion-secundaria revision"
@@ -128,7 +147,7 @@
           type="button"
           class="accion-secundaria"
           :disabled="!listo"
-          @click="guardar(0)"
+          @click="elegirHora"
         >
           <i class="bi bi-clock" aria-hidden="true"></i> Programar
         </button>
@@ -240,6 +259,18 @@ const listo = computed(
     pesoTotal.value <= MAXIMO,
 );
 
+// día y hora de la respuesta: se propone la próxima hora en punto
+const eligiendo = ref(false);
+const para = ref("");
+const local = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+const elegirHora = () => {
+  const d = new Date(Date.now() + 5 * 60000);
+  d.setHours(d.getHours() + 1, 0, 0, 0);
+  const suya = (props.mensaje.programada_para || "").replace(" ", "T").slice(0, 16);
+  para.value = suya > local(new Date()) ? suya : local(d);
+  eligiendo.value = true;
+};
+
 // el cuadro crece con el texto
 const ajustar = () =>
   nextTick(() => {
@@ -251,6 +282,7 @@ const ajustar = () =>
 watch(
   () => props.mensaje.id,
   () => {
+    eligiendo.value = false;
     texto.value = props.mensaje.respuesta_editada || predeterminado.value;
     incluye.audio = props.mensaje.inc_audio == 1;
     incluye.video = props.mensaje.inc_video == 1;
@@ -267,6 +299,7 @@ const guardar = (estado, ahora = false) => {
     id_respuesta: props.mensaje.id,
     estado,
     ahora,
+    programada_para: estado === 0 && !ahora ? para.value : "",
     audio: Number(incluye.audio),
     video: Number(incluye.video),
     ficha: Number(incluye.ficha),
@@ -470,6 +503,21 @@ footer {
   gap: 10px;
   padding: 12px 24px;
   border-top: 1px solid var(--linea-echo);
+}
+
+.elegir {
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.elegir label {
+  margin: 0;
+}
+
+.elegir input {
+  flex: 1 1 200px;
+  width: auto;
+  max-width: 260px;
 }
 
 button:focus-visible {

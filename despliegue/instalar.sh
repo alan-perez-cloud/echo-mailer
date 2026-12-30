@@ -117,6 +117,8 @@ fi
 if [ -z "$(mariadb -N -e "SHOW TABLES FROM promotion_system")" ]; then
   mariadb --default-character-set=utf8mb4 promotion_system < $SITIO/sql/promotion_system.sql
 fi
+# cambios de la base posteriores a la primera instalación; todos se pueden repetir
+mariadb --default-character-set=utf8mb4 promotion_system < $SITIO/sql/programar-respuesta.sql
 
 # PHP solo escribe donde se guardan archivos; el resto del código es de root
 chown -R root:root $SITIO
@@ -205,6 +207,8 @@ FIN
 # mira cada minuto si ya toca; el ritmo lo pone api/config/ritmo.php
 tarea envio "envía un lote" "*:*:10" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/iniciar_mailing-cron.php" echo-mailer
 tarea lectura "lee las respuestas" "*:00:30" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/extraer_imap-cron.php" echo-mailer
+# las respuestas con día y hora se miran cada minuto
+tarea programadas "envía las respuestas programadas" "*:*:40" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/responder-cron.php programadas" echo-mailer
 tarea respuestas "clasifica y contesta" "*:10:30" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/responder-cron.php" echo-mailer
 tarea copia "copia de la base" "*-*-* 09:30:00 UTC" "/usr/local/bin/echo-copia" root
 cat > /usr/local/bin/echo-copia <<'FIN'
@@ -218,8 +222,8 @@ FIN
 chmod 755 /usr/local/bin/echo-copia
 install -d -m 700 /var/backups/echo-mailer
 systemctl daemon-reload
-systemctl enable -q echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-copia.timer
-systemctl restart echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-copia.timer
+systemctl enable -q echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-programadas.timer echo-copia.timer
+systemctl restart echo-envio.timer echo-lectura.timer echo-respuestas.timer echo-programadas.timer echo-copia.timer
 
 echo "== Dirección web"
 # solo se puede pedir lo que usa el panel y los archivos que van a los medios; lo demás no existe

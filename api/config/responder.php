@@ -8,21 +8,28 @@ use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
 // Con $id_mensaje solo se envía ese, y espera un momento si el cron está enviando
-function responderCampana($con, $id_campana, $id_mensaje = null) {
+// Con $programadas salen solo las que tienen día y hora, y ya les tocó
+function responderCampana($con, $id_campana, $id_mensaje = null, $programadas = false) {
     // que el botón y el cron no respondan lo mismo a la vez
     $espera = $id_mensaje ? 15 : 0;
     if (!$con->query("SELECT GET_LOCK('echo_respuestas', $espera)")->fetch_row()[0]) {
         return ['data' => [], 'error' => true, 'message' => 'Ya se están enviando respuestas'];
     }
     try {
-        return enviarRespuestas($con, $id_campana, $id_mensaje);
+        return enviarRespuestas($con, $id_campana, $id_mensaje, $programadas);
     } finally {
         $con->query("SELECT RELEASE_LOCK('echo_respuestas')");
     }
 }
 
-function enviarRespuestas($con, $id_campana, $id_mensaje = null) {
+function enviarRespuestas($con, $id_campana, $id_mensaje = null, $programadas = false) {
     $correo = columnaCorreo();
+    // la que tiene hora espera a su hora, salvo que se pida enviarla ahora
+    $cuando = match (true) {
+        (bool) $id_mensaje => '1',
+        $programadas => 'b.programada_para <= NOW()',
+        default => '(b.programada_para IS NULL OR b.programada_para <= NOW())',
+    };
     $sql = "SELECT
                 b.id_contacto,
                 m.$correo AS email,
@@ -78,6 +85,7 @@ function enviarRespuestas($con, $id_campana, $id_mensaje = null) {
             WHERE b.estado = 0
               AND b.id_campaña = ?
               AND (? IS NULL OR b.id = ?)
+              AND $cuando
             GROUP BY b.id"; // si hay dos audios guardados, que no salgan dos correos
 
     $stmt = $con->prepare($sql);
@@ -136,6 +144,9 @@ function enviarRespuestas($con, $id_campana, $id_mensaje = null) {
             $conError++;
             $detalle = $e->getMessage();
             registrarLog($con, 'respuesta', 'error', $id_campana, $fila['id_contacto'], $fila['email'] . ': ' . $e->getMessage());
+            // las que tienen hora se miran cada minuto: que no insista cada minuto
+            $con->prepare("UPDATE bandejas_campaña SET programada_para = NOW() + INTERVAL 15 MINUTE WHERE id = ? AND programada_para <= NOW()")
+                ->execute([$fila['id']]);
         }
     }
 

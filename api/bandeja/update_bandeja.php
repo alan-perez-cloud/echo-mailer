@@ -21,6 +21,14 @@ try {
     if (!$id || !in_array($estado, [0, 2], true)) {
         throw new RuntimeException('Faltan datos de la respuesta');
     }
+    $para = null;
+    if ($estado === 0 && empty($datos['ahora']) && !empty($datos['programada_para'])) {
+        $para = DateTime::createFromFormat('Y-m-d\TH:i', $datos['programada_para'], new DateTimeZone('America/Lima'));
+        if (!$para || $para->getTimestamp() < time() - 60) {
+            throw new RuntimeException('Elige un día y una hora que no hayan pasado');
+        }
+        $para = $para->format('Y-m-d H:i:00');
+    }
 
     $con = conectar();
     $stmt = $con->prepare("SELECT id_campaña, adjuntos FROM bandejas_campaña WHERE id = ?");
@@ -36,7 +44,7 @@ try {
 
     // el texto vacío significa usar la plantilla
     $stmt = $con->prepare("UPDATE bandejas_campaña
-        SET inc_audio = ?, inc_video = ?, inc_ficha = ?, estado = ?, respuesta_editada = ?, adjuntos = ? WHERE id = ?");
+        SET inc_audio = ?, inc_video = ?, inc_ficha = ?, estado = ?, respuesta_editada = ?, adjuntos = ?, programada_para = ? WHERE id = ?");
     $stmt->execute([
         intval(!empty($datos['audio'])),
         intval(!empty($datos['video'])),
@@ -44,6 +52,7 @@ try {
         $estado,
         trim($datos['respuesta'] ?? '') ?: null,
         $adjuntos ? json_encode($adjuntos, JSON_UNESCAPED_UNICODE) : null,
+        $para,
         $id
     ]);
     borrarAdjuntos(array_diff_key($antes, $siguen));

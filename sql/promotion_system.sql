@@ -56,7 +56,8 @@ CREATE TABLE `bandejas_campaña` (
   `inc_video` tinyint(1) DEFAULT 0,
   `inc_ficha` tinyint(1) DEFAULT 0,
   `respuesta_editada` text DEFAULT NULL COMMENT 'Vacío: se usa la plantilla',
-  `adjuntos` text DEFAULT NULL COMMENT 'JSON con los archivos por enviar'
+  `adjuntos` text DEFAULT NULL COMMENT 'JSON con los archivos por enviar',
+  `programada_para` datetime DEFAULT NULL COMMENT 'Vacío: sale en la próxima pasada'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
