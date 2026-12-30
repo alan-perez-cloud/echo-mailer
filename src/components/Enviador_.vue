@@ -363,7 +363,7 @@
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="confirmModalLabel">Confirmar Envío</h5>
+            <h5 class="modal-title" id="confirmModalLabel">Agregar a la campaña</h5>
             <button
               type="button"
               class="btn-close"
@@ -386,7 +386,7 @@
               Cancelar
             </button>
             <button type="button" class="btn btn-econf" id="confirmBtn">
-              Confirmar Envío
+              Agregar a la campaña
             </button>
           </div>
         </div>

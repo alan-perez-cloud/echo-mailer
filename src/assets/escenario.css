@@ -702,9 +702,18 @@ body,
   }
 }
 
+/* con la lista en modo oscuro, la opción señalada deja de salir blanca sobre gris claro */
+#app select {
+  color-scheme: dark;
+}
+
 #app select option {
   background: #152838 !important;
   color: #fff !important;
+}
+
+#app select option:checked {
+  background: #2f5c6b !important;
 }
 
 #app .barra-volver {
