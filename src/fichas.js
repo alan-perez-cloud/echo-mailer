@@ -30,6 +30,9 @@ export const aprobarFicha = async (campana, idioma) => {
   if (r.error) throw new Error(r.error);
 };
 
+// Qué parte de la foto queda a la vista cuando no entra entera, en porcentaje
+export const focoDe = (datos) => datos.foco || { x: 50, y: 30 };
+
 export const urlFoto = (foto) => (foto ? `${API}/fichas/fotos/${foto}` : "");
 
 // La foto se achica aquí, antes de subirla: así pesa poco y el servidor no necesita nada especial

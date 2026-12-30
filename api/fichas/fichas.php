@@ -41,8 +41,12 @@ function limpiarDatos($d) {
         fn($f) => implode('', $f) !== ''
     ));
     $foto = basename($texto($d['foto'] ?? ''));
+    $foto = $foto !== '' && is_file(CARPETA_FOTOS . $foto) ? $foto : '';
+    $lado = fn($v) => max(0, min(100, round(is_numeric($v) ? $v : 50, 1)));
     return [
-        'foto' => $foto !== '' && is_file(CARPETA_FOTOS . $foto) ? $foto : '',
+        'foto' => $foto,
+        // solo si se acomodó: las fichas anteriores no cambian
+        ...($foto !== '' && is_array($d['foco'] ?? null) ? ['foco' => ['x' => $lado($d['foco']['x'] ?? null), 'y' => $lado($d['foco']['y'] ?? null)]] : []),
         'nombre' => $texto($d['nombre'] ?? ''),
         'estilo' => $texto($d['estilo'] ?? ''),
         'grupo' => $texto($d['grupo'] ?? '', 5000),

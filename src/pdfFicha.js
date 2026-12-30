@@ -2,6 +2,7 @@
 // Lee la hoja ya armada y dibuja cada letra donde el navegador la puso, con texto de verdad.
 import { createApp } from "vue";
 import { API } from "@/api";
+import { focoDe } from "@/fichas";
 import FichaHoja from "@/components/fichas/FichaHoja.vue";
 
 const ANCHO = 794;
@@ -86,7 +87,8 @@ const pintarPortada = async (datos, alto) => {
     const foto = await createImageBitmap(await r.blob());
     const e = Math.max(ANCHO / foto.width, alto / foto.height);
     l.imageSmoothingQuality = "high";
-    l.drawImage(foto, (ANCHO - foto.width * e) / 2, (alto - foto.height * e) * 0.3, foto.width * e, foto.height * e);
+    const { x, y } = focoDe(datos);
+    l.drawImage(foto, ((ANCHO - foto.width * e) * x) / 100, ((alto - foto.height * e) * y) / 100, foto.width * e, foto.height * e);
   } else {
     const a = (105 * Math.PI) / 180;
     const largo = (Math.abs(ANCHO * Math.sin(a)) + Math.abs(alto * Math.cos(a))) / 2;

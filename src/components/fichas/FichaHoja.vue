@@ -3,7 +3,12 @@
   <div ref="marco" class="marco" role="group" :aria-label="`Ficha de ${datos.nombre}`">
     <div ref="hoja" class="hoja" :class="idioma" :lang="codigoWeb(idioma)" :style="{ transform: `scale(${escala})` }">
       <header ref="portada">
-        <img v-if="datos.foto" :src="urlFoto(datos.foto)" alt="" />
+        <img
+          v-if="datos.foto"
+          :src="urlFoto(datos.foto)"
+          :style="{ objectPosition: `${focoDe(datos).x}% ${focoDe(datos).y}%` }"
+          alt=""
+        />
         <div class="sombra"></div>
         <div class="titular">
           <div ref="nombre" class="nombre">{{ datos.nombre }}</div>
@@ -69,7 +74,7 @@
 
 <script setup>
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
-import { codigoWeb, leerRed, redes, titulos, urlFoto } from "@/fichas";
+import { codigoWeb, focoDe, leerRed, redes, titulos, urlFoto } from "@/fichas";
 
 const props = defineProps({
   datos: { type: Object, required: true },
@@ -154,7 +159,7 @@ const ajustar = () => {
       portada.value.style.height = `${PORTADA + Math.min(sobra, 300)}px`;
     }
   }
-  emit("ajuste", { letra: letra || LETRA_MINIMA, cabe: !!letra });
+  emit("ajuste", { letra: letra || LETRA_MINIMA, cabe: !!letra, portada: portada.value.offsetHeight });
 };
 
 let observador;
@@ -243,7 +248,6 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center 30%;
 }
 
 .sombra {

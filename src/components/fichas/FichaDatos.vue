@@ -5,9 +5,33 @@
         <div>
           <span class="rotulo">Foto</span>
           <div class="foto">
-            <div class="muestra" :style="d.foto && { backgroundImage: `url(${urlFoto(d.foto)})` }">
-              <template v-if="!d.foto">Foto del grupo</template>
+            <!-- tiene la misma forma que la portada de la ficha: lo que se ve aquí es lo que sale -->
+            <div
+              ref="muestra"
+              class="muestra"
+              :class="{ movible: seMueve, moviendo }"
+              :style="{ aspectRatio: `794 / ${portada}` }"
+              :tabindex="seMueve ? 0 : undefined"
+              :role="seMueve ? 'group' : undefined"
+              :aria-label="seMueve ? 'Foto de la ficha. Acomódala con las flechas del teclado' : undefined"
+              @pointerdown="tomar"
+              @pointermove="mover"
+              @pointerup="moviendo = false"
+              @pointercancel="moviendo = false"
+              @keydown="conFlechas"
+            >
+              <img
+                v-if="d.foto"
+                :src="urlFoto(d.foto)"
+                :style="{ objectPosition: `${focoDe(d).x}% ${focoDe(d).y}%` }"
+                alt=""
+                draggable="false"
+                @load="medir"
+              />
+              <template v-else>Foto del grupo</template>
+              <span v-if="seMueve" class="pista"><i class="bi bi-arrows-move" aria-hidden="true"></i> Arrastra para acomodar</span>
             </div>
+            <p class="medida">Recomendado: foto horizontal 16:9, de 1600 px de ancho o más.</p>
             <label class="accion-secundaria" :class="{ ocupado: subiendo }">
               <i class="bi bi-image" aria-hidden="true"></i>
               {{ subiendo ? "Subiendo..." : d.foto ? "Cambiar" : "Agregar" }}
@@ -18,6 +42,10 @@
             </button>
           </div>
           <p v-if="falloFoto" class="aviso">{{ falloFoto }}</p>
+          <!-- la ficha armada fuera de la vista, para saber el alto que tendrá la foto con estos textos -->
+          <div v-if="d.foto" class="medidor" aria-hidden="true">
+            <FichaHoja :datos="armada" :idioma="idioma" @ajuste="portada = $event.portada" />
+          </div>
         </div>
         <div>
           <label class="rotulo" for="f-nombre">Nombre del grupo</label>
@@ -104,9 +132,10 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
-import { redes, subirFoto, urlFoto } from "@/fichas";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { focoDe, redes, subirFoto, urlFoto } from "@/fichas";
 import CampoFicha from "./CampoFicha.vue";
+import FichaHoja from "./FichaHoja.vue";
 
 const props = defineProps({
   campana: { type: String, required: true },
@@ -134,12 +163,77 @@ const elegirFoto = async (e) => {
   falloFoto.value = "";
   try {
     d.value.foto = await subirFoto(props.campana, archivo);
+    delete d.value.foco;
   } catch (error) {
     falloFoto.value = error.message;
   } finally {
     subiendo.value = false;
   }
 };
+
+/* acomodar la foto */
+const muestra = ref(null);
+const portada = ref(336);
+const moviendo = ref(false);
+const sobra = ref({ x: 0, y: 0 }); // lo que no entra en el cuadro, en px de pantalla
+const seMueve = computed(() => !!d.value.foto && (sobra.value.x > 1 || sobra.value.y > 1));
+
+const medir = () => {
+  const img = muestra.value?.querySelector("img");
+  if (!img?.naturalWidth) return;
+  const { clientWidth: ancho, clientHeight: alto } = muestra.value;
+  const escala = Math.max(ancho / img.naturalWidth, alto / img.naturalHeight);
+  sobra.value = { x: img.naturalWidth * escala - ancho, y: img.naturalHeight * escala - alto };
+};
+
+const correr = (px, py) => {
+  const lado = (valor, corre, libre) =>
+    libre > 1 ? Math.round(Math.min(100, Math.max(0, valor - (corre / libre) * 100)) * 10) / 10 : valor;
+  const { x, y } = focoDe(d.value);
+  d.value.foco = { x: lado(x, px, sobra.value.x), y: lado(y, py, sobra.value.y) };
+};
+
+let desde = null;
+const tomar = (e) => {
+  if (!seMueve.value || e.button) return;
+  medir();
+  muestra.value.setPointerCapture(e.pointerId);
+  desde = { x: e.clientX, y: e.clientY };
+  moviendo.value = true;
+};
+const mover = (e) => {
+  if (!moviendo.value) return;
+  correr(e.clientX - desde.x, e.clientY - desde.y);
+  desde = { x: e.clientX, y: e.clientY };
+};
+const FLECHAS = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] };
+const conFlechas = (e) => {
+  if (!seMueve.value || !FLECHAS[e.key]) return;
+  e.preventDefault();
+  correr(...FLECHAS[e.key]);
+};
+
+// el alto de la portada depende de cuánto texto hay: se vuelve a medir al dejar de escribir
+const copia = () => {
+  const { foco, ...resto } = JSON.parse(JSON.stringify(d.value));
+  return resto;
+};
+const armada = shallowRef(copia());
+let espera;
+watch(copia, (ahora) => {
+  clearTimeout(espera);
+  espera = setTimeout(() => (armada.value = ahora), 600);
+});
+watch(portada, () => nextTick(medir));
+let observador;
+onMounted(() => {
+  observador = new ResizeObserver(medir);
+  observador.observe(muestra.value);
+});
+onBeforeUnmount(() => {
+  clearTimeout(espera);
+  observador.disconnect();
+});
 </script>
 
 <style scoped>
@@ -164,17 +258,72 @@ const elegirFoto = async (e) => {
 
 .foto {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 10px 12px;
 }
 
 .muestra {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 200px;
-  aspect-ratio: 16 / 9;
+  flex: 0 1 440px;
+  overflow: hidden;
   border-radius: 14px;
-  background: linear-gradient(105deg, #1d3444 0%, #2f5c6b 46%, #b8502a 100%) center / cover;
+  background: linear-gradient(105deg, #1d3444 0%, #2f5c6b 46%, #b8502a 100%);
+}
+
+.muestra img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+
+.movible {
+  cursor: grab;
+  touch-action: none;
+}
+
+.moviendo {
+  cursor: grabbing;
+}
+
+.movible:focus-visible {
+  outline: 2px solid var(--oro);
+}
+
+.pista {
+  position: absolute;
+  bottom: 10px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: rgba(10, 18, 25, 0.72);
+  color: white;
+  font-size: 0.88rem;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.moviendo .pista {
+  opacity: 0;
+}
+
+.medida {
+  flex: 0 0 100%;
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+}
+
+.medidor {
+  position: fixed;
+  top: 0;
+  left: -3000px;
+  width: 794px;
+  visibility: hidden;
 }
 
 .foto label {
