@@ -1,6 +1,15 @@
 <template>
   <!-- <h1> ESTAMOS EN CAMPAÑAS </h1> -->
 
+  <p v-for="a in avisosCierre" :key="a.nueva.id" class="aviso-cierre">
+    <i class="bi bi-info-circle" aria-hidden="true"></i>
+    <span>
+      <b>{{ a.nueva.nombre_lanzamiento }}</b> se lanza el {{ fechaLarga(a.nueva.programada_para) }}.
+      A esa hora se cierra <b>{{ a.anterior.nombre_lanzamiento }}</b>, porque usan la misma
+      cuenta<template v-if="a.anterior.activa == 3">, y lo que le falte por enviar ya no sale</template>.
+    </span>
+  </p>
+
   <div class="container mt-4">
     <table class="table tabla-campanas">
       <thead class="table-dark ma-table rounded overflow-hidden">
@@ -358,6 +367,23 @@ const campanaQueSeCierra = computed(() =>
   ),
 );
 
+// lo que va a pasar solo: cada programada cierra a la que esté abierta con su misma cuenta
+const avisosCierre = computed(() => {
+  const abierta = {};
+  campanas.value
+    .filter((c) => [0, 1, 3].includes(Number(c.activa)))
+    .forEach((c) => (abierta[c.id_email_account] = c));
+  return campanas.value
+    .filter((c) => c.activa == 4 && c.programada_para)
+    .sort((a, b) => a.programada_para.localeCompare(b.programada_para))
+    .map((nueva) => {
+      const anterior = abierta[nueva.id_email_account];
+      abierta[nueva.id_email_account] = nueva;
+      return { nueva, anterior };
+    })
+    .filter((a) => a.anterior);
+});
+
 function abrirModalLanzar(campana) {
   campanaALanzar.value = campana;
   fechaLanzamiento.value =
@@ -637,6 +663,21 @@ function actualizarActiva(campana) {
 </script>
 
 <style scoped>
+.aviso-cierre {
+  display: flex;
+  gap: 12px;
+  max-width: 936px;
+  margin: 24px auto 0;
+  padding: 14px 18px;
+  border: 1px solid var(--accion-echo);
+  border-radius: 14px;
+  background: rgb(20 40 56 / 0.75);
+  color: white;
+}
+.aviso-cierre i {
+  color: var(--accion-echo);
+}
+
 .status-indicator:has(.cuenta) {
   height: auto;
   max-height: none;
