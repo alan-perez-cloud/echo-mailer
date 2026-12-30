@@ -1,15 +1,6 @@
 <template>
   <!-- <h1> ESTAMOS EN CAMPAÑAS </h1> -->
 
-  <p v-for="a in avisosCierre" :key="a.nueva.id" class="aviso-cierre">
-    <i class="bi bi-info-circle" aria-hidden="true"></i>
-    <span>
-      <b>{{ a.nueva.nombre_lanzamiento }}</b> se lanza el {{ fechaLarga(a.nueva.programada_para) }}.
-      A esa hora se cierra <b>{{ a.anterior.nombre_lanzamiento }}</b>, porque usan la misma
-      cuenta<template v-if="a.anterior.activa == 3">, y lo que le falte por enviar ya no sale</template>.
-    </span>
-  </p>
-
   <div class="container mt-4">
     <table class="table tabla-campanas">
       <thead class="table-dark ma-table rounded overflow-hidden">
@@ -78,7 +69,13 @@
               </label>
 
               <div class="status-dot active"></div>
-              <span class="status-text">{{ textoEstado(c) }}</span>
+              <span class="status-text">
+                {{ textoEstado(c) }}
+                <button v-if="cierra[c.id]" type="button" class="advertencia" :aria-label="cierra[c.id]">
+                  <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+                  <span class="globo" aria-hidden="true">{{ cierra[c.id] }}</span>
+                </button>
+              </span>
               <router-link
                 v-if="c.motivo_pausa"
                 to="/cuentas"
@@ -97,6 +94,9 @@
                   ></div>
                 </div>
                 <div>{{ tiempoRestante(c.programada_para) }}</div>
+                <button type="button" class="cancelar" :disabled="lanzando" @click="cancelarLanzamiento(c)">
+                  Cancelar lanzamiento
+                </button>
               </div>
             </div>
           </td>
@@ -216,7 +216,7 @@
             class="btn-edark"
             @click="enviarLanzamiento({ programada_para: null })"
           >
-            Quitar fecha
+            Cancelar lanzamiento
           </button>
           <button
             class="btn-edark"
@@ -367,21 +367,29 @@ const campanaQueSeCierra = computed(() =>
   ),
 );
 
-// lo que va a pasar solo: cada programada cierra a la que esté abierta con su misma cuenta
-const avisosCierre = computed(() => {
+// lo que va a pasar solo: al arrancar, cada campaña cierra a la que esté abierta con su misma cuenta
+const cierra = computed(() => {
   const abierta = {};
+  const avisos = {};
   campanas.value
     .filter((c) => [0, 1, 3].includes(Number(c.activa)))
     .forEach((c) => (abierta[c.id_email_account] = c));
-  return campanas.value
-    .filter((c) => c.activa == 4 && c.programada_para)
+  const avisar = (c, cuando) => {
+    const a = abierta[c.id_email_account];
+    if (!a) return;
+    const falta = a.activa == 3 ? " Lo que le falte por enviar ya no sale." : "";
+    avisos[c.id] = `${cuando} se cierra «${a.nombre_lanzamiento}», porque usan la misma cuenta.${falta}`;
+  };
+  const enEspera = campanas.value.filter((c) => c.activa == 4);
+  enEspera.filter((c) => !c.programada_para).forEach((c) => avisar(c, "Al lanzarla"));
+  enEspera
+    .filter((c) => c.programada_para)
     .sort((a, b) => a.programada_para.localeCompare(b.programada_para))
-    .map((nueva) => {
-      const anterior = abierta[nueva.id_email_account];
-      abierta[nueva.id_email_account] = nueva;
-      return { nueva, anterior };
-    })
-    .filter((a) => a.anterior);
+    .forEach((c) => {
+      avisar(c, `Se lanza el ${fechaLarga(c.programada_para)}. A esa hora`);
+      abierta[c.id_email_account] = c;
+    });
+  return avisos;
 });
 
 function abrirModalLanzar(campana) {
@@ -393,6 +401,12 @@ function abrirModalLanzar(campana) {
   bootstrap.Modal.getOrCreateInstance(
     document.getElementById("modalLanzar"),
   ).show();
+}
+
+// vuelve a En espera: no se borra nada y se puede programar otra vez
+function cancelarLanzamiento(campana) {
+  campanaALanzar.value = campana;
+  enviarLanzamiento({ programada_para: null });
 }
 
 async function enviarLanzamiento(datos) {
@@ -412,7 +426,7 @@ async function enviarLanzamiento(datos) {
       errorLanzar.value = data.error;
       return;
     }
-    bootstrap.Modal.getInstance(document.getElementById("modalLanzar")).hide();
+    bootstrap.Modal.getInstance(document.getElementById("modalLanzar"))?.hide();
     cargarCampanas();
   } catch (err) {
     console.error("Error:", err);
@@ -663,19 +677,53 @@ function actualizarActiva(campana) {
 </script>
 
 <style scoped>
-.aviso-cierre {
-  display: flex;
-  gap: 12px;
-  max-width: 936px;
-  margin: 24px auto 0;
-  padding: 14px 18px;
-  border: 1px solid var(--accion-echo);
-  border-radius: 14px;
-  background: rgb(20 40 56 / 0.75);
-  color: white;
+.cancelar {
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
 }
-.aviso-cierre i {
+.advertencia {
+  position: relative;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
   color: var(--accion-echo);
+  line-height: 1;
+}
+.globo {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -60px;
+  z-index: 20;
+  width: 250px;
+  padding: 12px 14px;
+  border: 1px solid var(--accion-echo);
+  border-radius: 12px;
+  background: #152838;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+  color: white;
+  font-size: 0.95rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+  white-space: normal;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+@media (max-width: 991px) {
+  .globo {
+    right: auto;
+    left: -90px;
+    width: 240px;
+  }
+}
+.advertencia:hover .globo,
+.advertencia:focus .globo {
+  visibility: visible;
+  opacity: 1;
 }
 
 .status-indicator:has(.cuenta) {
