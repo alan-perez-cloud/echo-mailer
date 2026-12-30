@@ -21,7 +21,11 @@
       <p class="recibido">{{ mensaje.mensaje }}</p>
 
       <template v-if="!respondiendo && mensaje.estado === 0">
-        <p class="programada"><i class="bi bi-clock" aria-hidden="true"></i> {{ sale }}</p>
+        <div class="programada">
+          <i class="bi bi-clock" aria-hidden="true"></i>
+          <span>{{ sale }}</span>
+          <button type="button" :disabled="guardando" @click="guardar(2)">Cancelar envío</button>
+        </div>
         <div>
           <span class="rotulo">Tu respuesta</span>
           <p class="recibido">{{ texto }}</p>
@@ -105,23 +109,16 @@
       </template>
     </div>
 
-    <footer v-if="eligiendo" class="elegir">
-      <label for="programarPara">Programar para</label>
-      <input
-        id="programarPara"
-        v-model="para"
-        type="datetime-local"
-        class="form-control"
-        :min="local(new Date())"
-      />
-      <button type="button" class="accion-secundaria" @click="eligiendo = false">Cancelar</button>
-      <button
-        type="button"
-        class="accion-principal"
-        :disabled="!listo || !para"
-        @click="guardar(0)"
-      >
-        <i class="bi bi-clock" aria-hidden="true"></i> Programar
+    <!-- ya programada: se puede cambiar la hora, el texto o enviarla de una vez -->
+    <footer v-if="!respondiendo && mensaje.estado === 0">
+      <button type="button" class="accion-secundaria" @click="$emit('responder')">
+        <i class="bi bi-pencil" aria-hidden="true"></i> Editar
+      </button>
+      <button type="button" class="accion-secundaria" :disabled="guardando" @click="elegirHora">
+        <i class="bi bi-clock" aria-hidden="true"></i> Cambiar hora
+      </button>
+      <button type="button" class="accion-principal" :disabled="!listo" @click="guardar(0, true)">
+        <i class="bi bi-send" aria-hidden="true"></i> Enviar ahora
       </button>
     </footer>
     <footer v-else>
@@ -139,16 +136,10 @@
         class="accion-principal"
         @click="$emit('responder')"
       >
-        <i class="bi bi-reply" aria-hidden="true"></i>
-        {{ mensaje.estado === 0 ? "Editar respuesta" : "Responder" }}
+        <i class="bi bi-reply" aria-hidden="true"></i> Responder
       </button>
       <template v-else>
-        <button
-          type="button"
-          class="accion-secundaria"
-          :disabled="!listo"
-          @click="elegirHora"
-        >
+        <button type="button" class="accion-secundaria" :disabled="!listo" @click="elegirHora">
           <i class="bi bi-clock" aria-hidden="true"></i> Programar
         </button>
         <button
@@ -157,10 +148,31 @@
           :disabled="!listo"
           @click="guardar(0, true)"
         >
-          <i class="bi bi-send" aria-hidden="true"></i> Responder ahora
+          <i class="bi bi-send" aria-hidden="true"></i> Enviar ahora
         </button>
       </template>
     </footer>
+
+    <dialog ref="ventana" class="ventana" aria-labelledby="tituloProgramar" @click.self="ventana.close()">
+      <form method="dialog" @submit.prevent="programar">
+        <h2 id="tituloProgramar">¿Cuándo se envía a {{ mensaje.nombre }}?</h2>
+        <label for="programarPara">Día y hora</label>
+        <input
+          id="programarPara"
+          v-model="para"
+          type="datetime-local"
+          class="form-control"
+          :min="local(new Date())"
+          required
+        />
+        <div class="botones">
+          <button type="button" class="accion-secundaria" @click="ventana.close()">Cancelar</button>
+          <button type="submit" class="accion-principal" :disabled="!listo">
+            <i class="bi bi-clock" aria-hidden="true"></i> Programar
+          </button>
+        </div>
+      </form>
+    </dialog>
   </article>
 </template>
 
@@ -260,7 +272,7 @@ const listo = computed(
 );
 
 // día y hora de la respuesta: se propone la próxima hora en punto
-const eligiendo = ref(false);
+const ventana = ref(null);
 const para = ref("");
 const local = (d) => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 const elegirHora = () => {
@@ -268,7 +280,11 @@ const elegirHora = () => {
   d.setHours(d.getHours() + 1, 0, 0, 0);
   const suya = (props.mensaje.programada_para || "").replace(" ", "T").slice(0, 16);
   para.value = suya > local(new Date()) ? suya : local(d);
-  eligiendo.value = true;
+  ventana.value.showModal();
+};
+const programar = () => {
+  ventana.value.close();
+  guardar(0);
 };
 
 // el cuadro crece con el texto
@@ -282,7 +298,7 @@ const ajustar = () =>
 watch(
   () => props.mensaje.id,
   () => {
-    eligiendo.value = false;
+    ventana.value?.close();
     texto.value = props.mensaje.respuesta_editada || predeterminado.value;
     incluye.audio = props.mensaje.inc_audio == 1;
     incluye.video = props.mensaje.inc_video == 1;
@@ -360,6 +376,7 @@ h2 {
 
 .programada {
   display: flex;
+  align-items: center;
   gap: 10px;
   margin: 0;
   padding: 12px 14px;
@@ -505,19 +522,44 @@ footer {
   border-top: 1px solid var(--linea-echo);
 }
 
-.elegir {
-  flex-wrap: wrap;
-  align-items: center;
+.programada span {
+  flex: 1;
 }
 
-.elegir label {
-  margin: 0;
+.programada button {
+  flex: none;
+  min-height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: underline;
 }
 
-.elegir input {
-  flex: 1 1 200px;
-  width: auto;
-  max-width: 260px;
+.ventana {
+  width: min(420px, calc(100vw - 32px));
+  margin: auto;
+  padding: 24px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 18px;
+  background: #152838;
+  color: white;
+}
+
+.ventana::backdrop {
+  background: rgb(6 14 20 / 0.7);
+}
+
+.ventana h2 {
+  margin-bottom: 18px;
+}
+
+.ventana .botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
 }
 
 button:focus-visible {

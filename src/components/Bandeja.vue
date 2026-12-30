@@ -767,11 +767,11 @@ const guardarRespuesta = (datos, archivosNuevos) => {
         mostrarToast(
           datos.estado === 0
             ? saleProgramada(datos.programada_para)
-            : "Marcado para revisión manual ✓",
+            : "No se envía: queda en Revisión ✓",
         );
       }
       if (!esPC.value) router.go(vista.value === "responder" ? -2 : -1);
-      const queda = data.ok && datos.estado === 0 && !datos.ahora && esPC.value;
+      const queda = data.ok && !datos.ahora && esPC.value;
       abrirBandeja(campaniaActiva.value).then(() => {
         // la programada sigue a la vista, ya no para escribir sino con su hora
         const m = queda && mensajesRecibidos.value.find((x) => x.id == datos.id_respuesta);
