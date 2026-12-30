@@ -3,7 +3,7 @@
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, OPTIONS");
 header("Access-Control-Allow-Headers: Content-Type");
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
     http_response_code(200);
     exit;
 }
@@ -18,6 +18,9 @@ header("Content-Type: application/json; charset=UTF-8");
 
 require __DIR__.'/../vendor/autoload.php';
 require __DIR__.'/../config/conexion.php';
+require __DIR__.'/../config/logs.php';
+require __DIR__.'/../config/modo_prueba.php';
+require __DIR__.'/../config/mensaje.php';
 
 $con = conectar();
 $con->set_charset("utf8mb4");
@@ -41,6 +44,7 @@ if (!$resCuentas || $resCuentas->num_rows === 0) {
 
 $resultado = [];
 $campanasEscaneadas = [];
+$correo = columnaCorreo();
 
 while ($cuenta = $resCuentas->fetch_assoc()) {
 
@@ -56,7 +60,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     // traer todos los contactos con campañas activas de esta cuenta una sola vez
     $stmtContactos = $con->prepare("
         SELECT DISTINCT 
-            mc.email,
+            mc.$correo AS email,
             mc.id,
             mc.name,
             mc.secondary_language,
@@ -78,7 +82,7 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     $campanasUnicas = [];
     
     while ($row = $resContactos->fetch_assoc()) {
-        $email = strtolower($row['email']);
+        $email = strtolower(trim((string) $row['email']));
         if (!isset($contactosMap[$email])) {
             $contactosMap[$email] = [];
         }
@@ -113,13 +117,16 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
     // conectar imap
     $inbox = imap_open($mailbox, $imap_user, $imap_password);
     if (!$inbox) {
-        error_log("Error IMAP cuenta {$cuenta['id']}: " . imap_last_error());
+        $errorImap = imap_last_error();
+        error_log("Error IMAP cuenta {$cuenta['id']}: " . $errorImap);
+        registrarLog($con, 'imap', 'error', null, null, "Cuenta {$cuenta['id']}: " . $errorImap);
         continue;
     }
 
     // buscar emails desde fecha
     $emails = imap_search($inbox, 'SINCE "' . $fechaIMAP . '"');
     if (!$emails) {
+        registrarLog($con, 'imap', 'ignorado', null, null, "Cuenta {$cuenta['id']}: sin correos desde $fechaIMAP");
         imap_close($inbox);
         // guardar campañas procesadas aunque no haya emails
         foreach ($campanasUnicas as $campana) {
@@ -128,13 +135,24 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         continue;
     }
 
-    // LIMITAR A 15 MAS RECIENTES
-    rsort($emails);
-    $emails = array_slice($emails, 0, 15);
+    // leer solo las cabeceras, en bloques, del mas antiguo al mas reciente
+    sort($emails);
+    $cabeceras = [];
+    foreach (array_chunk($emails, 200) as $bloque) {
+        $cabeceras = array_merge($cabeceras, imap_fetch_overview($inbox, implode(',', $bloque), 0) ?: []);
+    }
 
-    foreach ($emails as $email_number) {
-        $overview = imap_fetch_overview($inbox, $email_number, 0);
-        
+    // maximo 15 correos NUEVOS por pasada, los ya extraidos no cuentan
+    $limiteNuevos = 15;
+    $nuevosCuenta = 0;
+
+    foreach ($cabeceras as $cabecera) {
+        if ($nuevosCuenta >= $limiteNuevos) {
+            break;
+        }
+        $overview = [$cabecera];
+        $email_number = $cabecera->msgno;
+
         // extraer remitente
         $remitente = isset($overview[0]->from) ? $overview[0]->from : '';
         $emailRemitente = $remitente;
@@ -190,16 +208,8 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
         }
 
         // SOLO SI ES NUEVO, procesar el mensaje completo
-        $rawMessage = imap_fetchbody($inbox, $email_number, 1);
-        $message = limpiarMensaje(decodificarMensaje($rawMessage));
-
-        // extraer asunto
-        $asunto = isset($overview[0]->subject) ? $overview[0]->subject : '';
-        $asuntoDecodificado = imap_mime_header_decode($asunto);
-        $asunto = '';
-        foreach ($asuntoDecodificado as $elemento) {
-            $asunto .= $elemento->text;
-        }
+        $message = leerMensaje($inbox, $email_number);
+        $asunto = decodificarAsunto($overview[0]->subject ?? '');
 
         // contar emails existentes para calcular replica
         $stmtCount = $con->prepare("
@@ -232,8 +242,10 @@ while ($cuenta = $resCuentas->fetch_assoc()) {
             $estadoValue
         );
         $stmtInsert->execute();
+        registrarLog($con, 'imap', 'ok', $idCampanaAsignada, $contactoData['id'], 'Respuesta nueva: ' . $asunto);
 
         // sumar al contador de nuevos
+        $nuevosCuenta++;
         if (isset($campanasUnicas[$idCampanaAsignada])) {
             $campanasUnicas[$idCampanaAsignada]['nuevos_encontrados']++;
         }
@@ -289,38 +301,3 @@ if (empty($resultado)) {
 @imap_alerts();
 
 exit;
-
-function decodificarMensaje($rawMessage) {
-    $decoded = quoted_printable_decode($rawMessage);
-    if (preg_match('/^[A-Za-z0-9+\/=\s]+$/', trim($rawMessage))) {
-        $cleanBase64 = preg_replace('/\s+/', '', $rawMessage);
-        $base64Decoded = base64_decode($cleanBase64, true);
-        if ($base64Decoded !== false) {
-            return $base64Decoded;
-        }
-    }
-    return $decoded;
-}
-
-function limpiarMensaje($message) {
-    $patronesLimpiar = [
-        '/Enviado desde el correo electrónico seguro de \[Proton Mail\]\(.*?\)\.?/i',
-        '/Sent from \[Proton Mail\]\(.*?\)\.?/i',
-        '/Envoyé depuis \[Proton Mail\]\(.*?\)\.?/i',
-        '/\[Proton Mail\]\(https:\/\/proton\.me\/mail\/home\)/i',
-        '/https:\/\/proton\.me\/mail\/home/i'
-    ];
-    foreach ($patronesLimpiar as $patron) {
-        $message = preg_replace($patron, '', $message);
-    }
-    $separadores = ['________________________________', 'From:', 'De:', '-----Original Message-----', 'El ', 'On '];
-    foreach ($separadores as $sep) {
-        $parte = strstr($message, $sep, true);
-        if ($parte !== false) {
-            $message = trim($parte);
-            break;
-        }
-    }
-    $message = preg_replace('/\n\s*\n/', "\n", $message);
-    return trim($message);
-}

@@ -31,3 +31,8 @@ api/bandeja/debug.txt
 
 *.tsbuildinfo
 list.txt
+
+# Secretos
+.env
+.env.*
+!.env.example

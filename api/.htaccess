@@ -1,0 +1,4 @@
+# No servir archivos ocultos por web (.env, .gitignore)
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

@@ -71,8 +71,9 @@ CREATE TABLE `campañas` (
   `enlace` text NOT NULL,
   `music_genre` enum('Pop','Rock','Jazz','World Music','Classical') NOT NULL,
   `fecha_creacion` datetime DEFAULT current_timestamp(),
-  `activa` tinyint(1) DEFAULT 1,
+  `activa` tinyint(1) DEFAULT 1 COMMENT '0=pausada, 1=activa, 2=cerrada, 3=en proceso, 4=en espera',
   `ultima_actualizacion_imap` datetime DEFAULT NULL,
+  `programada_para` datetime DEFAULT NULL,
   `id_email_account` int(11) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -107,7 +108,8 @@ CREATE TABLE `enviados` (
   `idioma` varchar(10) DEFAULT NULL,
   `nombre_contacto` varchar(255) DEFAULT NULL,
   `fecha_envio` timestamp NOT NULL DEFAULT current_timestamp(),
-  `estado` int(11) NOT NULL DEFAULT 0 COMMENT '0=programado, 1=enviado'
+  `estado` int(11) NOT NULL DEFAULT 0 COMMENT '0=programado, 1=enviado, 2=fallido',
+  `intentos` tinyint(3) UNSIGNED NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
@@ -123,26 +125,18 @@ CASE
   ) THEN 3
   ELSE 1
 END
-WHERE c.id = NEW.campaña_id
+WHERE c.id = NEW.campaña_id AND c.activa IN (1, 3)
 $$
 DELIMITER ;
 DELIMITER $$
-CREATE TRIGGER `trg_campana_estado_update` AFTER UPDATE ON `enviados` FOR EACH ROW BEGIN
-  DECLARE pendientes INT;
-
-  IF OLD.estado = 0 AND NEW.estado = 1 THEN
-    SELECT COUNT(*) INTO pendientes
-    FROM enviados
-    WHERE campaña_id = NEW.campaña_id
-      AND estado = 0;
-
-    IF pendientes = 0 THEN
-      UPDATE campañas
-      SET activa = 1
-      WHERE id = NEW.campaña_id;
-    END IF;
-  END IF;
-END
+CREATE TRIGGER `trg_campana_estado_update` AFTER UPDATE ON `enviados` FOR EACH ROW UPDATE campañas c
+SET c.activa = 1
+WHERE c.id = NEW.campaña_id AND c.activa = 3
+  AND OLD.estado = 0 AND NEW.estado <> 0
+  AND NOT EXISTS (
+    SELECT 1 FROM enviados e
+    WHERE e.campaña_id = NEW.campaña_id AND e.estado = 0
+  )
 $$
 DELIMITER ;
 
@@ -183,6 +177,23 @@ CREATE TABLE `respuestas_plantillas` (
   `despedida` text NOT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Estructura de tabla para la tabla `logs`
+--
+
+CREATE TABLE IF NOT EXISTS `logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `fecha` datetime NOT NULL DEFAULT current_timestamp(),
+  `tarea` enum('envio','imap','clasificacion','respuesta') NOT NULL,
+  `id_campaña` int(11) DEFAULT NULL,
+  `id_contacto` int(11) DEFAULT NULL,
+  `resultado` enum('ok','error','ignorado') NOT NULL,
+  `detalle` text DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_logs_fecha` (`fecha`),
+  KEY `idx_logs_campaña` (`id_campaña`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

@@ -3,6 +3,9 @@
 header("Access-Control-Allow-Origin: *"); 
 header("Content-Type: application/json");
 
+// PHP y MySQL con la misma hora, sin depender de la configuración del servidor
+date_default_timezone_set('America/Lima');
+
 function conectar(){
 
 	$host = "localhost";
@@ -15,6 +18,7 @@ function conectar(){
 
 	mysqli_select_db($connec, $db);
 	mysqli_set_charset($connec, "utf8mb4");
+	mysqli_query($connec, "SET time_zone = '" . date('P') . "'");
 
 
 	return $connec;
