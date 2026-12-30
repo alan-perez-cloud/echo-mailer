@@ -742,6 +742,45 @@ const abrirBandeja = (id) => {
     });
 };
 
+// lo que llega o se responde aparece solo, sin recargar la página
+const SEGUNDOS_EN_VIVO = 20;
+let refrescando = false;
+const refrescar = async () => {
+  const id = campaniaActiva.value;
+  if (!id || document.hidden || refrescando || guardando.value || isLoadingEmails.value) return;
+  refrescando = true;
+  try {
+    const [mensajes, campanas] = await Promise.all([
+      fetch(`${API}/bandeja/tabla_bandeja.php`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).then((res) => res.json()),
+      fetch(`${API}/config/conex-campanas.php`).then((res) => res.json()),
+    ]);
+    // mientras tanto se pudo cambiar de campaña o guardar una respuesta
+    if (id !== campaniaActiva.value || guardando.value || isLoadingEmails.value) return;
+    if (Array.isArray(campanas)) campañasEnviadas.value = campanas;
+    if (!Array.isArray(mensajes)) return;
+    mensajesRecibidos.value = mensajes;
+    // el que se está escribiendo no se toca
+    if (mensajeSeleccionado.value && !respondiendo.value) {
+      mensajeSeleccionado.value =
+        mensajes.find((m) => m.id === mensajeSeleccionado.value.id) || mensajeSeleccionado.value;
+    }
+  } catch {
+    // sin conexión: se intenta en la próxima vuelta
+  } finally {
+    refrescando = false;
+  }
+};
+const enVivo = setInterval(refrescar, SEGUNDOS_EN_VIVO * 1000);
+onMounted(() => document.addEventListener("visibilitychange", refrescar));
+onUnmounted(() => {
+  clearInterval(enVivo);
+  document.removeEventListener("visibilitychange", refrescar);
+});
+
 const abrirMensaje = (mensaje) => {
   mensajeSeleccionado.value = mensaje;
   // lo respondido y lo programado se abre para leer; para cambiarlo está el botón
