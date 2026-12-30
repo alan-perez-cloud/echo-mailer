@@ -202,7 +202,8 @@ AccuracySec=1s
 WantedBy=timers.target
 FIN
 }
-tarea envio "envía un lote" "*:0/5" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/iniciar_mailing-cron.php" echo-mailer
+# mira cada minuto si ya toca; el ritmo lo pone api/config/ritmo.php
+tarea envio "envía un lote" "*:*:10" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/iniciar_mailing-cron.php" echo-mailer
 tarea lectura "lee las respuestas" "*:00:30" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/extraer_imap-cron.php" echo-mailer
 tarea respuestas "clasifica y contesta" "*:10:30" "/usr/bin/php -d memory_limit=96M $SITIO/api/cron/responder-cron.php" echo-mailer
 tarea copia "copia de la base" "*-*-* 09:30:00 UTC" "/usr/local/bin/echo-copia" root

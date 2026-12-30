@@ -6,10 +6,11 @@ require_once __DIR__.'/../config/conexion.php';
 require_once __DIR__.'/../config/logs.php';
 require __DIR__.'/../config/lanzar.php';
 require __DIR__.'/../config/modo_prueba.php';
+require __DIR__.'/../config/ritmo.php';
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
-set_time_limit(300); // 5 minutos para evitar timeout
+set_time_limit(900); // un lote con sus pausas dura hasta 6 minutos
 
 header('Content-Type: application/json');
 
@@ -40,6 +41,18 @@ if (!$campana) {
 
 $idCampana = $campana['id'];
 
+// todavía no toca: cada lote espera un tiempo distinto
+if (!tocaLote($connec, $campana['id_email_account'])) {
+    echo json_encode(['mensaje' => 'Todavía no toca el siguiente lote']);
+    exit;
+}
+$quedanHoy = quedanHoy($connec, $campana['id_email_account']);
+if (!$quedanHoy) {
+    avisarTope($connec, $idCampana);
+    echo json_encode(['mensaje' => 'La cuenta llegó a su tope de hoy']);
+    exit;
+}
+
 // antes de cada lote se comprueba la cuenta: si falla, la campaña se pausa y no sale nada
 if (!cuentaLista($connec, $idCampana)) {
     echo json_encode(['mensaje' => 'La cuenta de envío falla, la campaña quedó en pausa']);
@@ -67,6 +80,7 @@ if (!$credenciales) {
 // conseguir contactos pendientes con estado = 0
 // ============================================
 $correo = columnaCorreo();
+$tamañoLote = min($quedanHoy, random_int(LOTE_MIN, LOTE_MAX));
 // los que ya fallaron van al final, después de los que faltan por primera vez
 $sql = "SELECT e.id, e.id_contacto, e.estado, e.intentos,
                c.secondary_language, c.media_type, c.$correo AS email, c.name
@@ -74,7 +88,7 @@ $sql = "SELECT e.id, e.id_contacto, e.estado, e.intentos,
         INNER JOIN media_contacts c ON e.id_contacto = c.id
         WHERE e.campaña_id = ? AND e.estado = 0
         ORDER BY e.intentos, e.id
-        LIMIT 20";
+        LIMIT $tamañoLote";
 
 $stmt = $connec->prepare($sql);
 $stmt->bind_param("i", $idCampana);
@@ -168,10 +182,8 @@ function conectaSmtp($mail) {
 
 $enviados = [];
 $errores = [];
-$seguidos = 0;
+$seguidos = rechazosPrevios($connec, $idCampana);
 $isGmail = strpos($credenciales['smtp_host'],'gmail.com')!==false;
-$pausaEnvio = $isGmail?2:1;
-$loteSize = $isGmail?10:20;
 
 try{
     $mail->isSMTP();
@@ -231,7 +243,9 @@ try{
         }
         // pausas entre envios
         if($index+1<count($mensajesParaEnviar)){
-            if($isGmail && ($index+1)%$loteSize===0){ sleep(5); }else{ sleep($pausaEnvio); }
+            // con pausas tan largas el servidor puede cortar: se vuelve a entrar en cada correo
+            $mail->smtpClose();
+            if(!pausaHumana($connec, $idCampana)){ break; }
         }
     }
 }catch(Exception $e){
