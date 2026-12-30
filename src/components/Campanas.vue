@@ -212,6 +212,14 @@
             type="datetime-local"
             class="form-control"
           />
+          <p v-if="sinGuardar" class="sin-guardar" role="alert">
+            <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+            {{
+              quisoCerrar
+                ? "Esa hora no se guardó. Pulsa Programar, o cierra otra vez para salir sin programar."
+                : "Todavía no está programada. Falta pulsar Programar."
+            }}
+          </p>
         </div>
         <div class="form-actions d-flex flex-wrap justify-content-end">
           <p v-if="errorLanzar" class="text-danger w-100 mb-1">{{ errorLanzar }}</p>
@@ -223,14 +231,14 @@
             Cancelar lanzamiento
           </button>
           <button
-            class="btn-edark"
+            :class="sinGuardar ? 'btn-econf' : 'btn-edark'"
             :disabled="!fechaLanzamiento || lanzando"
             @click="enviarLanzamiento({ programada_para: fechaLanzamiento })"
           >
             Programar
           </button>
           <button
-            class="btn-econf"
+            :class="sinGuardar ? 'btn-edark' : 'btn-econf'"
             :disabled="!contactos.length || lanzando"
             @click="enviarLanzamiento({})"
           >
@@ -244,7 +252,7 @@
 
 <script setup>
 import { API } from "@/api";
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
 import EstadisticasCampana from "./EstadisticasCampana.vue";
 
 import "bootstrap/dist/js/bootstrap.bundle.min.js";
@@ -359,6 +367,22 @@ async function retirarContacto(contacto) {
 const campanaALanzar = ref(null);
 const fechaLanzamiento = ref("");
 const errorLanzar = ref("");
+// elegir la hora en el calendario no la programa: que no se cierre la ventana creyendo que sí
+const horaGuardada = computed(
+  () => campanaALanzar.value?.programada_para?.slice(0, 16).replace(" ", "T") || "",
+);
+const sinGuardar = computed(
+  () => !!fechaLanzamiento.value && fechaLanzamiento.value !== horaGuardada.value,
+);
+const quisoCerrar = ref(false);
+const alCerrar = (e) => {
+  if (e.target.id !== "modalLanzar" || !sinGuardar.value || lanzando.value || quisoCerrar.value) return;
+  e.preventDefault();
+  quisoCerrar.value = true;
+};
+onMounted(() => document.addEventListener("hide.bs.modal", alCerrar));
+onUnmounted(() => document.removeEventListener("hide.bs.modal", alCerrar));
+watch(fechaLanzamiento, () => (quisoCerrar.value = false));
 // mientras el servidor prueba la cuenta de envío
 const lanzando = ref(false);
 
@@ -401,6 +425,7 @@ function abrirModalLanzar(campana) {
   fechaLanzamiento.value =
     campana.programada_para?.slice(0, 16).replace(" ", "T") || "";
   errorLanzar.value = "";
+  quisoCerrar.value = false;
   cargarContactos(campana.id);
   bootstrap.Modal.getOrCreateInstance(
     document.getElementById("modalLanzar"),
@@ -685,6 +710,11 @@ function actualizarActiva(campana) {
   padding: 12px 14px;
   border: 1px solid var(--accion-echo);
   border-radius: 12px;
+  font-weight: 600;
+}
+.sin-guardar {
+  margin: 10px 0 0;
+  color: var(--accion-echo);
   font-weight: 600;
 }
 .cancelar {
