@@ -1,0 +1,108 @@
+{"ms": 1798695512586, "tipo": "inicio"}
+{"ms": 1798695512586, "tipo": "cortar"}
+{"ms": 1798695516535, "tipo": "seguir"}
+{"ms": 1798695516535, "tipo": "rotulo", "texto": "Echo: promoción musical por correo"}
+{"ms": 1798695516535, "tipo": "plano", "x": 690, "w": 540, "ya": true}
+{"ms": 1798695516535, "tipo": "vel", "v": 1}
+{"ms": 1798695518940, "tipo": "rotulo", "texto": "Nueva campaña: artista, lanzamiento y enlace"}
+{"ms": 1798695518940, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695518940, "tipo": "vel", "v": 2.4}
+{"ms": 1798695519048, "tipo": "accion", "nombre": "artista", "x": 498.15625, "y": 410.328125, "w": 449.828125, "h": 42}
+{"ms": 1798695522633, "tipo": "accion", "nombre": "enlace", "x": 498.15625, "y": 495.859375, "w": 449.828125, "h": 42}
+{"ms": 1798695532254, "tipo": "accion", "nombre": "cuenta", "x": 498.15625, "y": 581.390625, "w": 449.828125, "h": 42}
+{"ms": 1798695534453, "tipo": "plano", "x": 930, "w": 540, "ya": false}
+{"ms": 1798695534530, "tipo": "accion", "nombre": "tipo", "x": 971.984375, "y": 410.328125, "w": 179.921875, "h": 42}
+{"ms": 1798695537094, "tipo": "accion", "nombre": "nombre", "x": 1150.90625, "y": 410.328125, "w": 270.90625, "h": 42}
+{"ms": 1798695541062, "tipo": "accion", "nombre": "género", "x": 971.984375, "y": 495.859375, "w": 449.828125, "h": 42}
+{"ms": 1798695543648, "tipo": "rotulo", "texto": "Eliges los medios: radios, podcasts y revistas"}
+{"ms": 1798695543648, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695543648, "tipo": "vel", "v": 1.4}
+{"ms": 1798695543736, "tipo": "accion", "nombre": "mostrar contactos", "x": 692.0625, "y": 758.390625, "w": 184.59375, "h": 40}
+{"ms": 1798695546947, "tipo": "vel", "v": 1}
+{"ms": 1798695547029, "tipo": "accion", "nombre": "elegir todos", "x": 483.15625, "y": 442.390625, "w": 16, "h": 16}
+{"ms": 1798695549229, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695551736, "tipo": "rotulo", "texto": "Cada medio recibe el correo en su idioma"}
+{"ms": 1798695551736, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695551736, "tipo": "vel", "v": 1.6}
+{"ms": 1798695552659, "tipo": "accion", "nombre": "ver correo", "x": 478.15625, "y": 758.390625, "w": 202.90625, "h": 40}
+{"ms": 1798695554310, "tipo": "vel", "v": 1}
+{"ms": 1798695554310, "tipo": "plano", "x": 532.5, "w": 540, "ya": false}
+{"ms": 1798695556562, "tipo": "vel", "v": 1.3}
+{"ms": 1798695556562, "tipo": "plano", "x": 792.5, "w": 540, "ya": false}
+{"ms": 1798695556642, "tipo": "accion", "nombre": "idioma JP", "x": 1294.546875, "y": 547, "w": 32.953125, "h": 31}
+{"ms": 1798695557847, "tipo": "vel", "v": 1}
+{"ms": 1798695557847, "tipo": "plano", "x": 532.5, "w": 540, "ya": false}
+{"ms": 1798695560479, "tipo": "vel", "v": 1.6}
+{"ms": 1798695560479, "tipo": "plano", "x": 792.5, "w": 540, "ya": false}
+{"ms": 1798695560562, "tipo": "accion", "nombre": "cerrar correo", "x": 1311.5, "y": 103, "w": 32, "h": 32}
+{"ms": 1798695561995, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695562075, "tipo": "accion", "nombre": "agregar", "x": 887.65625, "y": 758.390625, "w": 219.5, "h": 40}
+{"ms": 1798695563646, "tipo": "vel", "v": 1.1}
+{"ms": 1798695563647, "tipo": "plano", "x": 710, "w": 540, "ya": false}
+{"ms": 1798695563727, "tipo": "accion", "nombre": "confirmar", "x": 985.46875, "y": 264, "w": 196.03125, "h": 40}
+{"ms": 1798695564732, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695566184, "tipo": "vel", "v": 1.5}
+{"ms": 1798695566261, "tipo": "accion", "nombre": "cerrar aviso", "x": 1436, "y": 84, "w": 21, "h": 21}
+{"ms": 1798695568672, "tipo": "rotulo", "texto": "La ficha del grupo, lista en siete idiomas"}
+{"ms": 1798695568672, "tipo": "vel", "v": 1.6}
+{"ms": 1798695568672, "tipo": "plano", "x": 840, "w": 540, "ya": false}
+{"ms": 1798695568749, "tipo": "accion", "nombre": "archivos", "x": 1079.796875, "y": 67.296875, "w": 130.90625, "h": 42.390625}
+{"ms": 1798695569512, "tipo": "cortar"}
+{"ms": 1798695572734, "tipo": "plano", "x": 440, "w": 540, "ya": true}
+{"ms": 1798695572734, "tipo": "vel", "v": 1}
+{"ms": 1798695572734, "tipo": "seguir"}
+{"ms": 1798695575770, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695579152, "tipo": "rotulo", "texto": "Programas el día y la hora"}
+{"ms": 1798695579152, "tipo": "vel", "v": 1.6}
+{"ms": 1798695579152, "tipo": "plano", "x": 690, "w": 540, "ya": false}
+{"ms": 1798695579229, "tipo": "accion", "nombre": "campañas", "x": 927.375, "y": 67.296875, "w": 148.09375, "h": 42.390625}
+{"ms": 1798695580255, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695580421, "tipo": "accion", "nombre": "revisar y lanzar", "x": 1137.96875, "y": 210.796875, "w": 152.5, "h": 40}
+{"ms": 1798695581840, "tipo": "vel", "v": 1.2}
+{"ms": 1798695581840, "tipo": "plano", "x": 532.5, "w": 540, "ya": false}
+{"ms": 1798695583739, "tipo": "accion", "nombre": "fecha", "x": 569.5, "y": 739.15625, "w": 766, "h": 42}
+{"ms": 1798695589251, "tipo": "vel", "v": 1}
+{"ms": 1798695589251, "tipo": "plano", "x": 772.5, "w": 540, "ya": false}
+{"ms": 1798695589327, "tipo": "accion", "nombre": "programar", "x": 1075.15625, "y": 827.15625, "w": 115.609375, "h": 40}
+{"ms": 1798695590467, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695592792, "tipo": "cortar"}
+{"ms": 1798695594116, "tipo": "rotulo", "texto": "Los correos salen de a pocos, con pausas"}
+{"ms": 1798695594116, "tipo": "plano", "x": 940, "w": 540, "ya": true}
+{"ms": 1798695594116, "tipo": "vel", "v": 1}
+{"ms": 1798695594116, "tipo": "seguir"}
+{"ms": 1798695596865, "tipo": "rotulo", "texto": "Las respuestas llegan a una sola bandeja"}
+{"ms": 1798695596865, "tipo": "vel", "v": 1.4}
+{"ms": 1798695596865, "tipo": "plano", "x": 540, "w": 540, "ya": false}
+{"ms": 1798695596941, "tipo": "accion", "nombre": "bandeja", "x": 798.65625, "y": 67.296875, "w": 127, "h": 42.390625}
+{"ms": 1798695598264, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695598402, "tipo": "accion", "nombre": "elegir campaña", "x": 469, "y": 166, "w": 347, "h": 42}
+{"ms": 1798695601477, "tipo": "vel", "v": 1}
+{"ms": 1798695602965, "tipo": "cortar"}
+{"ms": 1798695617837, "tipo": "seguir", "antes": 0.7}
+{"ms": 1798695620144, "tipo": "cortar"}
+{"ms": 1798695637869, "tipo": "seguir", "antes": 0.7}
+{"ms": 1798695639237, "tipo": "rotulo", "texto": "Echo entiende qué piden y lo envía solo"}
+{"ms": 1798695639312, "tipo": "accion", "nombre": "abrir Francia", "x": 453, "y": 552.578125, "w": 379, "h": 162.578125}
+{"ms": 1798695640212, "tipo": "plano", "x": 819, "w": 540, "ya": false}
+{"ms": 1798695645452, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695647590, "tipo": "cortar"}
+{"ms": 1798695657865, "tipo": "seguir", "antes": 0.7}
+{"ms": 1798695659840, "tipo": "rotulo", "texto": "Si es un caso especial, lo respondes tú"}
+{"ms": 1798695659914, "tipo": "accion", "nombre": "abrir España", "x": 453, "y": 390, "w": 379, "h": 162.578125}
+{"ms": 1798695660737, "tipo": "plano", "x": 819, "w": 540, "ya": false}
+{"ms": 1798695662409, "tipo": "accion", "nombre": "escribir", "x": 857, "y": 374, "w": 586, "h": 272}
+{"ms": 1798695663709, "tipo": "vel", "v": 2.3}
+{"ms": 1798695675572, "tipo": "vel", "v": 1}
+{"ms": 1798695675656, "tipo": "accion", "nombre": "enviar", "x": 1290.078125, "y": 961, "w": 152.921875, "h": 40}
+{"ms": 1798695676702, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695677477, "tipo": "plano", "x": 440, "w": 540, "ya": false}
+{"ms": 1798695678736, "tipo": "rotulo", "texto": "Al final, quién respondió y de qué país"}
+{"ms": 1798695678736, "tipo": "vel", "v": 1.5}
+{"ms": 1798695678736, "tipo": "plano", "x": 690, "w": 540, "ya": false}
+{"ms": 1798695678811, "tipo": "accion", "nombre": "campañas otra vez", "x": 929.859375, "y": 67.296875, "w": 148.09375, "h": 42.390625}
+{"ms": 1798695679927, "tipo": "plano", "x": 940, "w": 540, "ya": false}
+{"ms": 1798695680002, "tipo": "accion", "nombre": "estadísticas", "x": 1344.65625, "y": 229.796875, "w": 26, "h": 26}
+{"ms": 1798695681379, "tipo": "vel", "v": 1}
+{"ms": 1798695681379, "tipo": "plano", "x": 532.5, "w": 540, "ya": false}
+{"ms": 1798695684650, "tipo": "plano", "x": 797.5, "w": 540, "ya": false}
+{"ms": 1798695688076, "tipo": "fin"}
