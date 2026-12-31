@@ -50,7 +50,7 @@
           <p v-if="datos.contacto.correo"><a :href="`mailto:${datos.contacto.correo}`">{{ datos.contacto.correo }}</a></p>
           <p v-if="datos.contacto.telefono">{{ datos.contacto.telefono }}</p>
         </div>
-        <div v-if="susRedes.length" class="redes" :class="{ pocas: susRedes.length <= 3 }">
+        <div v-if="susRedes.length" class="redes" :class="{ pocas: susRedes.length <= 2 }">
           <component
             :is="r.enlace ? 'a' : 'div'"
             v-for="r in susRedes"
@@ -385,11 +385,13 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
 }
 
 .contacto {
-  flex: 0 0 226px;
+  flex: 0 1 auto;
+  max-width: 226px;
 }
 
 .contacto:only-child {
   flex: 1;
+  max-width: none;
 }
 
 .contacto span,
@@ -414,8 +416,9 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
 .redes {
   display: grid;
   flex: 1;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 10px;
+  /* cada columna mide lo que su nombre más largo; en la separación entra la flecha */
+  grid-template-columns: repeat(3, auto);
+  gap: 12px 26px;
 }
 
 .redes b {
@@ -438,7 +441,9 @@ watch(() => [props.datos, props.idioma], () => nextTick(ajustar), { deep: true }
 }
 
 .redes.pocas {
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
 }
 
 .pocas span {
