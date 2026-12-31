@@ -152,7 +152,7 @@ def escribir(texto, teclas=False):
     """Con teclas=True pulsa la tecla física: los campos de fecha no aceptan otra cosa."""
     for ch in texto:
         if teclas:
-            pulsar({"\t": "tab"}.get(ch, ch))
+            pulsar({"\t": "tab", "→": "derecha"}.get(ch, ch))
         else:
             _letra(ch)
         espera = 0.05 + AZAR.random() * 0.085

@@ -29,6 +29,7 @@ class Recorrido:
         SALIDA.mkdir(exist_ok=True)
         self.f = open(SALIDA / "eventos.jsonl", "w", encoding="utf-8")
         self.dx = self.dy = 0
+        self.partes, self.paso = None, "→"
 
     # ---------------------------------------------------------------- notas para el montaje
 
@@ -155,7 +156,7 @@ class Recorrido:
         pausa(2.3)
         self.rotulo("Nueva campaña: artista, lanzamiento y enlace")
         self.plano(0)
-        self.vel(2.3)
+        self.vel(2.4)
         self.campo(f.locator("input").nth(0), "Cuarteto Lumbral", "artista")
         self.campo(f.locator("input").nth(2), "https://www.youtube.com/watch?v=CalleSinRlj", "enlace")
         self.elegir(f.locator("select").nth(2), None, "Cuarteto Lumbral", "cuenta")
@@ -277,8 +278,8 @@ class Recorrido:
         pausa(2.4)
 
     def orden_fecha(self):
-        orden = [o for o in (self.partes or ["day", "month", "year", "hour", "minute"])]
-        valor = {"day": "19", "month": "01", "year": "2027\t", "hour": "10", "minute": "00", "dayPeriod": "a"}
+        orden = self.partes or ["day", "month", "year", "hour", "minute"]
+        valor = {"day": "19", "month": "01", "year": "2027" + self.paso, "hour": "10", "minute": "00", "dayPeriod": "a"}
         return [valor[o] for o in orden if o in valor]
 
     def enviar(self):
@@ -329,8 +330,7 @@ class Recorrido:
         esta = lambda n: (lambda: lista.get_by_text(n).count() > 0)
         self.mira(".mensajes", 0.6, 0.9)
         base.llega("Radio Vereda Azul")
-        base.llega("Harbour Night Jazz")
-        self.espera_en_vivo(esta("Harbour Night Jazz"))
+        self.espera_en_vivo(esta("Radio Vereda Azul"))
         pausa(1.6)
         base.llega("Onde Claire Jazz")
         self.espera_en_vivo(esta("Onde Claire Jazz"))
@@ -363,14 +363,17 @@ class Recorrido:
         self.clic(cuadro, "escribir")
         pulsar("ctrl", "a")
         pausa(0.3)
-        self.vel(2.2)
+        base.llega("Harbour Night Jazz")
+        self.vel(2.3)
         escribir("Hola: claro que sí, con mucho gusto. El martes a las 11 nos queda perfecto.")
         pausa(0.3)
         self.vel(1)
         self.clic(p.get_by_role("button", name="Enviar ahora"), "enviar")
         p.get_by_text("Respuesta enviada").wait_for()
         self.plano(500)
-        pausa(1.6)
+        pausa(0.9)
+        self.plano(0)
+        pausa(1.2)
 
     def cierre(self):
         p = self.p
@@ -405,9 +408,9 @@ class Recorrido:
         self.calibrar()
         self.p.evaluate("""() => { const i = document.createElement('input'); i.type = 'datetime-local'; i.id = 'zz';
             i.style.cssText = 'position:fixed;top:300px;left:300px;width:400px;height:40px;z-index:9999'; document.body.append(i) }""")
-        for partes in (["day", "month", "year", "hour", "minute"], ["day", "month", "year", "hour", "minute", "dayPeriod"],
-                       ["month", "day", "year", "hour", "minute", "dayPeriod"]):
-            self.partes = partes
+        ordenes = (["day", "month", "year", "hour", "minute"], ["day", "month", "year", "hour", "minute", "dayPeriod"],
+                   ["month", "day", "year", "hour", "minute", "dayPeriod"])
+        for self.paso, self.partes in ((s, o) for s in ("→", "\t", "") for o in ordenes):
             self.p.locator("#zz").evaluate("e => { e.value = ''; e.blur() }")
             x, y, w, h = self.caja("#zz")
             clic(x + 14, y, 14, h)
@@ -415,9 +418,9 @@ class Recorrido:
                 escribir(parte, teclas=True)
             time.sleep(0.2)
             valor = self.p.locator("#zz").input_value()
-            print("fecha con", partes, "->", valor, flush=True)
+            print("fecha con", self.partes, repr(self.paso), "->", valor, flush=True)
             if valor == "2027-01-19T10:00":
-                (SALIDA / "fecha.json").write_text(json.dumps(partes))
+                (SALIDA / "fecha.json").write_text(json.dumps([self.partes, self.paso]))
                 break
         self.p.evaluate("document.getElementById('zz').remove()")
         self.p.close()
@@ -425,7 +428,8 @@ class Recorrido:
 
     def grabar(self):
         a = SALIDA / "fecha.json"
-        self.partes = json.loads(a.read_text()) if a.exists() else None
+        if a.exists():
+            self.partes, self.paso = json.loads(a.read_text())
         ir(1560, 760)
         time.sleep(2.2)
         self.nota("inicio")
