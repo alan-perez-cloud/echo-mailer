@@ -393,7 +393,7 @@ class Recorrido:
         self.plano(izq - 20)
         self.mira(modal, 0.2, 0.6)
         pausa(2.4)
-        self.plano(self.caja(modal.get_by_text("Respuestas por día"))[0] - self.dx - 24)
+        self.plano(self.caja(modal.get_by_text("Respuestas por día"))[0] - self.dx - 8)
         self.mira(modal, 0.62, 0.8)
         pausa(3.0)
 

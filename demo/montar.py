@@ -82,15 +82,22 @@ def codificador(ruta, w, h):
 
 def musica(tema, dura, destino):
     """Repite el tema al compás: cada vuelta entra mientras la anterior se va, y nunca queda en silencio."""
-    n = int(dura // VUELTA) + 2
-    corte = VUELTA + EMPALME
-    f = [f"[0:a]asplit={n}" + "".join(f"[s{i}]" for i in range(n))]
-    for i in range(n):
-        entra = f"afade=t=in:d={EMPALME}:curve=qsin," if i else ""
-        f.append(f"[s{i}]atrim=0:{corte},{entra}afade=t=out:st={VUELTA}:d={EMPALME}:curve=qsin,adelay={round(i * VUELTA * 1000)}:all=1[v{i}]")
-    f.append("".join(f"[v{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,atrim=0:{dura:.3f},loudnorm=I=-18:TP=-1.5:LRA=11,"
-             f"aresample=48000,afade=t=in:d=1.5,afade=t=out:st={dura - 2.5:.3f}:d=2.5[a]")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(tema), "-filter_complex", ";".join(f), "-map", "[a]", str(destino)], check=True)
+    sr = 48000
+    crudo = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(tema), "-ac", "2", "-ar", str(sr), "-f", "f32le", "-"],
+                           capture_output=True, check=True).stdout
+    vuelta, empalme = round(VUELTA * sr), round(EMPALME * sr)
+    pieza = np.frombuffer(crudo, np.float32).reshape(-1, 2)[:vuelta + empalme]
+    curva = np.sin(np.linspace(0, np.pi / 2, empalme))[:, None]
+    pista = np.zeros((round(dura * sr) + 2 * len(pieza), 2), np.float32)
+    for i, ini in enumerate(range(0, round(dura * sr), vuelta)):
+        p = pieza.copy()
+        p[-empalme:] *= curva[::-1]
+        if i:
+            p[:empalme] *= curva
+        pista[ini:ini + len(p)] += p
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "f32le", "-ar", str(sr), "-ac", "2", "-i", "-", "-af",
+                    f"loudnorm=I=-18:TP=-1.5:LRA=11,aresample=48000,afade=t=in:d=1.5,afade=t=out:st={dura - 2.5:.3f}:d=2.5",
+                    "-t", f"{dura:.3f}", str(destino)], input=pista[:round(dura * sr)].tobytes(), check=True)
 
 
 def main():
@@ -166,7 +173,7 @@ def main():
             for _, _, i, j, _, rv in rot:
                 if i <= nv < j:
                     op = min(1.0, (nv - i + 1) / 9, (j - nv) / 9)
-                    componer(v, rv, (1080 - rv.shape[1]) // 2, 1640 - rv.shape[0] // 2 + int((1 - op) * 12), op)
+                    componer(v, rv, (1080 - rv.shape[1]) // 2, 1705 - rv.shape[0] // 2 + int((1 - op) * 12), op)
             enc_v.stdin.write(v.tobytes())
             nv += 1
     lector.kill()
