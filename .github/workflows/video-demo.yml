@@ -1,0 +1,61 @@
+name: Video de demostración
+
+# Graba Echo en uso en una máquina Windows, con datos inventados, y deja el resultado en la rama video-demo-resultado.
+# No usa ningún secreto ni se conecta al servidor: la base, la API y el correo de mentira viven en esta máquina.
+on:
+  push:
+    branches: [video-demo]
+    paths: ['demo/recorrido.py', 'demo/mano.py', 'demo/base.py', 'demo/datos_ficha.py', 'demo/grabar.ps1', 'demo/preparar-escritorio.ps1', 'demo/cerrar-avisos.ps1', 'demo/fondo.jpg', 'demo/grupo.jpg', '.github/workflows/video-demo.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: video-demo
+  cancel-in-progress: true
+
+jobs:
+  grabar:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    env:
+      VITE_API: http://localhost:8080/api
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Panel, API y base de datos
+        shell: pwsh
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          composer install --no-interaction --no-progress --ignore-platform-reqs
+          python -m pip install -q playwright
+          choco install ffmpeg mariadb -y --no-progress | Select-Object -Last 8
+
+      - name: Escritorio
+        shell: pwsh
+        run: ./demo/preparar-escritorio.ps1
+
+      - name: Grabar
+        shell: pwsh
+        run: ./demo/grabar.ps1
+
+      - name: Dejar el resultado en la rama video-demo-resultado
+        if: always()
+        shell: pwsh
+        run: |
+          if (-not (Test-Path salida)) { exit 0 }
+          Set-Location salida
+          git init -q
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout -q -b video-demo-resultado
+          git add -A
+          git commit -q -m "Grabación de Echo ($env:GITHUB_SHA)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" video-demo-resultado

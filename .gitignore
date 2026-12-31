@@ -36,3 +36,8 @@ list.txt
 .env
 .env.*
 !.env.example
+
+# Video de demostración
+trabajo
+salida
+__pycache__
