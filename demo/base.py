@@ -33,7 +33,7 @@ MENSAJES = {
 
 def sql(q, base="echo_demo"):
     r = subprocess.run([*MYSQL, "--default-character-set=utf8mb4", "-N", *([base] if base else [])],
-                       input=("SET NAMES utf8mb4;\n" + q).encode(), capture_output=True)
+                       input=("SET NAMES utf8mb4; SET time_zone='-05:00';\n" + q).encode(), capture_output=True)
     if r.returncode:
         raise RuntimeError(r.stderr.decode(errors="replace") + "\n" + q[:300])
     return r.stdout.decode()

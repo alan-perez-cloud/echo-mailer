@@ -66,6 +66,10 @@ Dword 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Search' 'SearchboxTaskbar
 
 # Hora de Lima y sin el texto de versión de Windows en el escritorio
 tzutil /s "SA Pacific Standard Time"
+Set-Culture es-PE
+Set-ItemProperty 'HKCU:\Control Panel\International' -Name sShortTime -Value 'HH:mm'
+Set-ItemProperty 'HKCU:\Control Panel\International' -Name sTimeFormat -Value 'HH:mm:ss'
+Set-ItemProperty 'HKCU:\Control Panel\International' -Name sShortDate -Value 'dd/MM/yyyy'
 Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name PaintDesktopVersion -Value 0 -Type DWord
 
 # Fondo de pantalla (rellenar)

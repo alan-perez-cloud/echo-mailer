@@ -45,7 +45,17 @@ if WINDOWS:
         return p.x, p.y
 
     def ir(x, y):
-        u32.SetCursorPos(int(x), int(y))
+        # como un mouse de verdad: con SetCursorPos, Windows deja el puntero oculto en una máquina sin mouse
+        ancho, alto = u32.GetSystemMetrics(0), u32.GetSystemMetrics(1)
+        _enviar(_Entrada(0, _Union(mi=_Raton(math.ceil(int(x) * 65536 / ancho), math.ceil(int(y) * 65536 / alto), 0, 0x8001, 0, None))))
+
+    def puntero():
+        class _Info(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("flags", wintypes.DWORD), ("h", ctypes.c_void_p), ("p", wintypes.POINT)]
+        i = _Info()
+        i.cbSize = ctypes.sizeof(i)
+        u32.GetCursorInfo(ctypes.byref(i))
+        return {0: "OCULTO", 1: "visible"}.get(i.flags, "SUPRIMIDO")
 
     def _bajar():
         _boton(2)
@@ -77,6 +87,9 @@ else:
 
     def ir(x, y):
         _x("mousemove", int(x), int(y))
+
+    def puntero():
+        return "visible"
 
     def _bajar():
         _x("mousedown", 1)
@@ -135,9 +148,13 @@ def rueda(pasos, veces=1):
         pausa(0.16, 0.4)
 
 
-def escribir(texto):
+def escribir(texto, teclas=False):
+    """Con teclas=True pulsa la tecla física: los campos de fecha no aceptan otra cosa."""
     for ch in texto:
-        _letra(ch)
+        if teclas:
+            pulsar({"\t": "tab"}.get(ch, ch))
+        else:
+            _letra(ch)
         espera = 0.05 + AZAR.random() * 0.085
         if ch == " ":
             espera += 0.05 + AZAR.random() * 0.1

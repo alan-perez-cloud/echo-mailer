@@ -5,7 +5,6 @@ Uso: python recorrido.py primero | grabar  (deja salida/eventos.jsonl)
 """
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -14,12 +13,12 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 import base
-from mano import AZAR, clic, escribir, ir, mover, pausa, pulsar, rueda
+from mano import clic, escribir, ir, mover, pausa, puntero, pulsar, rueda
 
 PANEL = "http://localhost:5173"
 EDGE = os.environ.get("NAVEGADOR", r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 PERFIL = base.TRABAJO / "perfil"
-VX, VY, VW, VH = 440, 28, 1040, 996          # ventana de Echo en el escritorio de 1920 × 1080
+VX, VY, VW, VH = 432, 28, 1056, 996          # ventana de Echo en el escritorio de 1920 × 1080
 SALIDA = Path("salida")
 AQUI = Path(__file__).parent
 
@@ -91,6 +90,12 @@ class Recorrido:
         self.dx, self.dy = self.p.evaluate("window.__m")
         print("página en", self.dx, self.dy, self.p.evaluate("[innerWidth, innerHeight, devicePixelRatio, navigator.language]"), flush=True)
 
+    def sin_direccion(self):
+        """Al pasar por un enlace el navegador muestra su dirección abajo: aquí no hace falta."""
+        self.p.evaluate("""() => { const q = () => document.querySelectorAll('a[href^="/"]').forEach(a => {
+            a.removeAttribute('href'); a.style.cursor = 'pointer' }); q();
+            new MutationObserver(q).observe(document.body, { childList: true, subtree: true }) }""")
+
     def caja(self, q):
         q = self.p.locator(q).first if isinstance(q, str) else q
         q.wait_for(state="visible")
@@ -147,10 +152,10 @@ class Recorrido:
         self.rotulo("Echo: promoción musical por correo")
         self.plano(250, ya=True)
         self.vel(1)
-        pausa(1.6)
+        pausa(2.3)
         self.rotulo("Nueva campaña: artista, lanzamiento y enlace")
         self.plano(0)
-        self.vel(2)
+        self.vel(2.3)
         self.campo(f.locator("input").nth(0), "Cuarteto Lumbral", "artista")
         self.campo(f.locator("input").nth(2), "https://www.youtube.com/watch?v=CalleSinRlj", "enlace")
         self.elegir(f.locator("select").nth(2), None, "Cuarteto Lumbral", "cuenta")
@@ -187,12 +192,13 @@ class Recorrido:
         self.vel(1)
         self.plano(izq)
         pausa(2.0)
-        for idioma, espera in (("JP", 1.7), ("ES", 2.0)):
-            self.plano(izq + 260)
-            self.clic(modal.get_by_role("button", name=idioma, exact=True), f"idioma {idioma}")
-            pausa(0.35)
-            self.plano(izq)
-            pausa(espera)
+        self.vel(1.3)
+        self.plano(izq + 260)
+        self.clic(modal.get_by_role("button", name="JP", exact=True), "idioma JP")
+        pausa(0.2)
+        self.vel(1)
+        self.plano(izq)                       # se lee desde el inicio de cada línea
+        pausa(2.4)
         self.vel(1.6)
         self.plano(izq + 260)
         self.clic(modal.locator(".btn-close"), "cerrar correo")
@@ -256,7 +262,7 @@ class Recorrido:
         clic(x + 14, y, 14, h)
         pausa(0.4)
         for parte in self.orden_fecha():
-            escribir(parte)
+            escribir(parte, teclas=True)
             pausa(0.25)
         if fecha.input_value() != "2027-01-19T10:00":
             print("AVISO: la fecha quedó", fecha.input_value(), flush=True)
@@ -337,9 +343,9 @@ class Recorrido:
         izq = self.caja(detalle)[0] - self.dx - 14
         self.plano(izq)
         self.mira(detalle, 0.5, 0.3)
-        pausa(2.4)
+        pausa(2.0)
         self.mira(detalle, 0.45, 0.72)
-        pausa(2.4)
+        pausa(2.0)
         # momento clave: plano fijo de la lista, de Programado a Respondido
         self.plano(0)
         self.mira(carta, 0.75, 0.55)
@@ -384,7 +390,7 @@ class Recorrido:
         self.plano(izq - 20)
         self.mira(modal, 0.2, 0.6)
         pausa(2.4)
-        self.plano(izq + w - 520)
+        self.plano(self.caja(modal.get_by_text("Respuestas por día"))[0] - self.dx - 24)
         self.mira(modal, 0.62, 0.8)
         pausa(3.0)
 
@@ -406,7 +412,7 @@ class Recorrido:
             x, y, w, h = self.caja("#zz")
             clic(x + 14, y, 14, h)
             for parte in self.orden_fecha():
-                escribir(parte)
+                escribir(parte, teclas=True)
             time.sleep(0.2)
             valor = self.p.locator("#zz").input_value()
             print("fecha con", partes, "->", valor, flush=True)
@@ -428,8 +434,11 @@ class Recorrido:
         self.p.locator(".datos-camp").wait_for()
         time.sleep(1.5)
         self.calibrar()
+        self.sin_direccion()
         ir(1500, 700)
+        mover(1180, 640)
         time.sleep(0.6)
+        print('puntero', puntero(), flush=True)
         self.seguir()
         for escena in (self.crear, self.ficha, self.programar, self.enviar, self.bandeja, self.cierre):
             escena()
